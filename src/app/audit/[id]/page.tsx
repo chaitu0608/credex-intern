@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import AuditChatWidget from "@/components/audit/audit-chat-widget";
+import AuditExportActions from "@/components/audit/audit-export-actions";
+import CredexCreditsCard from "@/components/audit/credex-credits-card";
 import AuditPdfDownload from "@/components/audit/audit-pdf-download";
 import AuditPricingSources from "@/components/audit/audit-pricing-sources";
 import AuditReportHero from "@/components/audit/audit-report-hero";
@@ -211,8 +213,13 @@ export default async function AuditPage({ params }: PageProps) {
                 Report {audit.id} · Generated {reportDate}
               </p>
             </div>
-            <div className="flex w-full shrink-0 items-start gap-2 sm:w-auto lg:pt-1">
+            <div className="flex w-full shrink-0 flex-wrap items-start gap-2 sm:w-auto lg:pt-1">
               <AuditPdfDownload payload={pdfPayload} />
+              <AuditExportActions
+                auditId={audit.id}
+                recommendations={audit.recommendations}
+                summary={audit.aiSummary}
+              />
             </div>
           </div>
         </header>
@@ -260,6 +267,13 @@ export default async function AuditPage({ params }: PageProps) {
             />
 
             <AuditPricingSources tools={audit.input.tools} />
+
+            <CredexCreditsCard
+              auditId={audit.id}
+              totalMonthlySpend={totalMonthlySpend}
+              totalMonthlySavings={audit.totalMonthlySavings}
+              isHighSavings={audit.isHighSavings}
+            />
 
             {audit.isHighSavings && (
               <ReportSection className="border-accent/30 bg-accent/5">

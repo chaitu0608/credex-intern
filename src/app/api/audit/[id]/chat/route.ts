@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildAuditChatSystemPrompt } from "@/lib/audit-chat-context";
+import { answerFromAudit } from "@/lib/audit-chat-fallback";
 import { callOpenAI, type OpenAIChatMessage } from "@/lib/openai-client";
 import { checkRateLimit, getAudit } from "@/lib/supabase";
 
@@ -61,9 +62,15 @@ export async function POST(
       return NextResponse.json({ error: "Invalid messages" }, { status: 400 });
     }
 
+    const lastQuestion =
+      [...body.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+
     const apiKey = process.env.OPENAI_API_KEY?.trim();
     if (!apiKey) {
-      return NextResponse.json({ reply: UNAVAILABLE_REPLY });
+      return NextResponse.json({
+        reply: answerFromAudit(audit, lastQuestion),
+        source: "rules",
+      });
     }
 
     const systemPrompt = buildAuditChatSystemPrompt(audit);
@@ -77,9 +84,14 @@ export async function POST(
 
     const reply = await callOpenAI(apiKey, openaiMessages, { maxTokens: 300 });
 
-    return NextResponse.json({
-      reply: reply ?? UNAVAILABLE_REPLY,
-    });
+    if (!reply) {
+      return NextResponse.json({
+        reply: answerFromAudit(audit, lastQuestion),
+        source: "rules",
+      });
+    }
+
+    return NextResponse.json({ reply, source: "ai" });
   } catch (error) {
     console.error("POST /api/audit/[id]/chat error:", error);
     return NextResponse.json({ reply: UNAVAILABLE_REPLY });

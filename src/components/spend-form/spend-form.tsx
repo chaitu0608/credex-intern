@@ -25,6 +25,7 @@ import { StackCard } from "@/components/spend-form/stack-card";
 import { ToolCard } from "@/components/spend-form/tool-card";
 import { ALL_TOOLS } from "@/lib/tool-meta";
 import { PLAN_OPTIONS } from "@/lib/pricing";
+import { SAMPLE_STACKS, type SampleStack } from "@/lib/sample-stacks";
 import type { AITool, AuditInput, ToolEntry, UseCase } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -174,6 +175,12 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
     });
   };
 
+  const loadSample = (sample: SampleStack) => {
+    setStack(sample.input.tools.map((t) => ({ ...t })));
+    setTeamSize(sample.input.teamSize);
+    setUseCase(sample.input.useCase);
+  };
+
   const isValid =
     stack.length > 0 &&
     stack.every(
@@ -192,7 +199,27 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <div className="flex items-center justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Load a sample stack"
+        >
+          <span className="text-xs text-muted-foreground">Try a sample:</span>
+          {SAMPLE_STACKS.map((sample) => (
+            <Button
+              key={sample.id}
+              type="button"
+              variant="outline"
+              size="sm"
+              title={sample.hint}
+              onClick={() => loadSample(sample)}
+              className="h-7 font-mono text-xs"
+            >
+              {sample.label}
+            </Button>
+          ))}
+        </div>
         {draftVisible && (
           <Badge variant="outline" className="font-mono text-xs">
             Draft saved
