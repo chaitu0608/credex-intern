@@ -51,7 +51,14 @@ export function getSupabaseAdmin(): SupabaseClient | null {
 }
 
 /** Dev fallback when Supabase is not configured */
-const memoryAudits = new Map<string, AuditResult>();
+// Kept on globalThis so API routes and pages share one store in dev
+// (Next.js can load this module more than once across route bundles / HMR).
+const globalForAudits = globalThis as unknown as {
+  __spendsenseMemoryAudits?: Map<string, AuditResult>;
+};
+const memoryAudits =
+  globalForAudits.__spendsenseMemoryAudits ??
+  (globalForAudits.__spendsenseMemoryAudits = new Map<string, AuditResult>());
 
 type AuditRow = {
   id: string;
