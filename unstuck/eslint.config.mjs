@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // MCP server + plugin have their own package and build.
+    "mcp/**",
+    "plugin/**",
   ]),
 ]);
 
