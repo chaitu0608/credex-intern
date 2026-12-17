@@ -1,0 +1,25 @@
+{
+  "name": "unstuck-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Unstuck: AI first pass, then a live human, without leaving your editor.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "unstuck-mcp": "../plugin/dist/server.mjs"
+  },
+  "scripts": {
+    "build": "esbuild src/server.ts --bundle --platform=node --target=node20 --format=esm --minify --outfile=../plugin/dist/server.mjs --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types test/redact.test.ts",
+    "smoke": "node --experimental-strip-types test/smoke.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^5"
+  }
+}

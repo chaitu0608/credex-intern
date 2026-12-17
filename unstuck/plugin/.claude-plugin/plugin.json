@@ -1,0 +1,9 @@
+{
+  "name": "unstuck",
+  "version": "0.1.0",
+  "description": "Stuck on an error? Get an AI first-pass fix drawn from problems others already solved, then a live human helper in about a minute, without leaving Claude Code. Secrets are stripped before anything is sent.",
+  "author": {
+    "name": "Unstuck"
+  },
+  "keywords": ["help", "debugging", "pairing", "live", "mcp"]
+}

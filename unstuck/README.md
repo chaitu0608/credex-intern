@@ -17,6 +17,15 @@ Open two browsers (or a normal and a private window):
 
 AI: set `AI_GATEWAY_API_KEY` (Vercel AI Gateway) and optionally `AI_MODEL` (default `anthropic/claude-sonnet-5-5`). Without a key, the AI step returns a fallback built from similar past fixes.
 
+## Plugin: get help from inside Claude Code, Cursor and other editors
+
+`plugin/` is a Claude Code plugin, and `mcp/` is the MCP server inside it. They let an agent post the problem (with secrets removed), try the AI's fix, bring in a live human once the user agrees, and pass the helper's chat back and forth. See [`plugin/README.md`](plugin/README.md).
+
+```bash
+claude --plugin-dir ./unstuck/plugin        # try it for one session; the app must be running
+cd unstuck/mcp && npm run smoke             # end-to-end test against the running app
+```
+
 ## How it works
 
 | Part | File |
@@ -32,5 +41,5 @@ AI: set `AI_GATEWAY_API_KEY` (Vercel AI Gateway) and optionally `AI_MODEL` (defa
 2. **Sign-in**: right now access depends on a random token saved in the browser. Move to proper accounts for builders and helpers.
 3. **Payments**: Stripe Connect, charging $15 per fix and paying helpers 80%.
 4. **Video and screen-share**: LiveKit or Daily.
-5. **An MCP server or CLI** so people can request help directly from Claude Code or Cursor, with the error and context captured automatically.
+5. **Plugin distribution**: point `UNSTUCK_URL` at the deployed app, publish `unstuck-mcp` to npm, and submit the plugin to the Claude Code plugin directory (needs a license and an icon).
 6. **Privacy**: live rooms can currently be opened by anyone who has the link. Make them private, and publish only the fix summary after the builder agrees.

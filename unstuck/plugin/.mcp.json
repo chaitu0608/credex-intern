@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "unstuck": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/server.mjs"],
+      "env": {
+        "UNSTUCK_URL": "${UNSTUCK_URL:-http://localhost:3457}"
+      }
+    }
+  }
+}

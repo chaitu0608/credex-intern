@@ -1,0 +1,16 @@
+{
+  "name": "unstuck",
+  "description": "Unstuck: live help for AI builders. AI first pass, then a human in about a minute.",
+  "owner": {
+    "name": "Unstuck"
+  },
+  "plugins": [
+    {
+      "name": "unstuck",
+      "source": "./unstuck/plugin",
+      "description": "AI first-pass fix, then a live human helper in about a minute, without leaving Claude Code.",
+      "version": "0.1.0",
+      "category": "development"
+    }
+  ]
+}

@@ -44,7 +44,8 @@ Millions of people now build software with Claude Code, Cursor, Lovable, Bolt, R
 - [x] Live queue: helpers see new requests appear instantly
 - [x] Claim, then a real-time room with chat between builder and helper
 - [x] Mark solved, which creates a public fix card. A live counter of helpers online and solves today.
-- [ ] Payments (Stripe Connect), video and screen-share (LiveKit or Daily), MCP or CLI context capture, sign-in
+- [x] MCP server and Claude Code plugin (`unstuck/plugin`): ask, get a human, check, reply and mark solved from inside the editor, with secrets removed on the user's machine
+- [ ] Payments (Stripe Connect), video and screen-share (LiveKit or Daily), sign-in
 
 **Real-time setup for the MVP:** an in-memory store plus Server-Sent Events, so it runs locally with no accounts. For production, replace `src/lib/store.ts` with Supabase (Postgres plus Realtime); the interface is built to make that swap straightforward.
 
