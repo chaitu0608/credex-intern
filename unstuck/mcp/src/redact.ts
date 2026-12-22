@@ -19,7 +19,7 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/\b([a-z][a-z0-9+.-]*:\/\/[^\s:/@]+):[^\s@/]+@/gi, "$1:[REDACTED]@"],
   // KEY=value / "secret": "value" style assignments
   [
-    /\b([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|SERVICE_ROLE)[A-Z0-9_]*)(\s*[=:]\s*)(["']?)[^\s"']{6,}\3/gi,
+    /\b([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|SERVICE_ROLE)[A-Z0-9_]*)(\s*[=:]\s*)(["']?)(?!\[REDACTED)[^\s"']{6,}\3/gi,
     "$1$2$3[REDACTED]$3",
   ],
 ];

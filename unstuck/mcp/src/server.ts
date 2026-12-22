@@ -14,7 +14,7 @@ import { redactSecrets } from "./redact.js";
 import { loadTokens, saveToken } from "./tokens.js";
 
 const BASE_URL = (process.env.UNSTUCK_URL || "http://localhost:3457").replace(/\/+$/, "");
-const client = new UnstuckClient(BASE_URL);
+const client = new UnstuckClient(BASE_URL, async (id) => (await loadTokens())[id]);
 
 /** Last message id this session has already shown the agent, per request. */
 const seen = new Map<string, string>();
@@ -207,7 +207,6 @@ server.registerTool(
     try {
       await client.act(request_id, {
         type: "message",
-        role: "builder",
         token: await token(request_id),
         text: redactSecrets(message),
       });

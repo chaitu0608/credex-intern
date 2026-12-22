@@ -9,7 +9,7 @@ export type Message = {
 export type HelpRequest = {
   id: string;
   title: string;
-  status: "ai" | "waiting" | "live" | "solved";
+  status: "ai" | "waiting" | "live" | "solved" | "hidden";
   helperName?: string;
   resolution?: string;
   messages: Message[];
@@ -17,14 +17,20 @@ export type HelpRequest = {
 
 type Action =
   | { type: "escalate" | "ai-solved"; token: string }
-  | { type: "message"; role: "builder"; token: string; text: string }
+  | { type: "message"; token: string; text: string }
   | { type: "solve"; token: string; resolution: string };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Thin HTTP client for the Unstuck app API. */
+/**
+ * Thin HTTP client for the Unstuck app API. Rooms are private, so reads send the
+ * builder token saved when this machine created the request (looked up via `tokenFor`).
+ */
 export class UnstuckClient {
-  constructor(private base: string) {}
+  constructor(
+    private base: string,
+    private tokenFor: (id: string) => Promise<string | undefined> = async () => undefined
+  ) {}
 
   private async call<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(`${this.base}${path}`, {
@@ -45,7 +51,11 @@ export class UnstuckClient {
   }
 
   async get(id: string) {
-    return (await this.call<{ request: HelpRequest }>(`/api/requests/${encodeURIComponent(id)}`)).request;
+    const token = await this.tokenFor(id);
+    const res = await this.call<{ request: HelpRequest }>(`/api/requests/${encodeURIComponent(id)}`, {
+      headers: token ? { "x-unstuck-token": token } : {},
+    });
+    return res.request;
   }
 
   act(id: string, action: Action) {

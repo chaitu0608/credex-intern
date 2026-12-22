@@ -29,3 +29,8 @@ test("leaves ordinary error text alone", () => {
   const msg = 'new row violates row-level security policy for table "projects"\n  at insert (src/db.ts:42:7)';
   assert.equal(redactSecrets(msg), msg);
 });
+
+test("a secret hit by two rules is replaced cleanly once", () => {
+  const out = redactSecrets("SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiJ9.abcdefghijklmn.opqrstuvwxyz123");
+  assert.equal(out, "SUPABASE_SERVICE_ROLE_KEY=[REDACTED JWT]");
+});
