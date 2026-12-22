@@ -74,7 +74,6 @@ How [`src/lib/auditEngine.ts`](../src/lib/auditEngine.ts) treats prices that are
 | **`price: null`** (enterprise on Cursor, Claude, ChatGPT, Windsurf; all `api` tiers) | No catalog $/mo | No flat-dollar savings from list price. API/direct-API tools get usage-benchmarking copy only (`isDirectApiTool`). |
 | **GitHub Copilot Enterprise** | `$39/seat` (exception) | Published per-seat price — engine compares vs Business when `teamSize < 10`. |
 | **User-reported `monthlySpend`** | N/A | Savings capped via `savingsCapFromListPrice()` — never exceeds reported spend or catalog estimate. |
-| **Credex credits** | Not a vendor list price | `use-credits` recommendation is qualitative when `currentSpend >= $200` and spend is near catalog; no fabricated % discount. |
 
 Enterprise and API tiers assume sales-negotiated or metered billing; we do not invent contract discounts.
 
@@ -82,7 +81,7 @@ Enterprise and API tiers assume sales-negotiated or metered billing; we do not i
 
 ## Known pricing inconsistencies & mapping choices
 
-| Issue | How SpendSense handles it |
+| Issue | How we handle it |
 |-------|---------------------------|
 | **Gemini split across 3 URLs** | Consumer free/pro on `one.google.com`; Ultra on `gemini.google/subscriptions`; API on `ai.google.dev`. `PRICING_SOURCES.gemini` points at the API page for the audit UI; this doc lists all three. |
 | **Gemini Ultra tiers reshuffled (May 2026)** | Google now lists Ultra from **$99.99/mo** (5×) and **$199.99/mo** (20×). We map internal plan `ultra` to the **$199.99** top consumer tier (formerly ~$249.99). Mid-tier $99.99 is not in the spend form yet. |

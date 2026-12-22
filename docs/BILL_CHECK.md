@@ -29,4 +29,4 @@ Checks seats, same-vendor downgrades, Cursor and Copilot overlap, and duplicate 
 
 - `savings = max(0, min(monthlySpend, currentListPrice) - recommendedListPrice)`
 - Dropping or switching a tool is listed under Check first and stays out of the headline.
-- `HIGH_SAVINGS_THRESHOLD_MONTHLY` ($500) shows the Credex link.
+- `HIGH_SAVINGS_THRESHOLD_MONTHLY` ($500) marks an audit as high savings.
