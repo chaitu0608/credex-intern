@@ -36,6 +36,7 @@ describe("POST /api/leads (INT-002)", () => {
   beforeEach(() => {
     mockSend.mockReset();
     vi.stubEnv("RESEND_API_KEY", "re_test_key");
+    vi.stubEnv("EMAIL_FROM", "SpendSense <reports@example.com>");
   });
 
   afterEach(() => {
@@ -104,6 +105,17 @@ describe("POST /api/leads (INT-002)", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.emailSent).toBe(true);
+  });
+
+  it("saves the lead but sends nothing without a real sender address", async () => {
+    vi.stubEnv("EMAIL_FROM", "");
+    mockSend.mockClear();
+    const auditId = await createAudit();
+    const res = await leadPost(
+      jsonRequest("http://localhost/api/leads", { email: "founder@example.com", auditId })
+    );
+    expect(await res.json()).toEqual({ success: true, emailSent: false });
+    expect(mockSend).not.toHaveBeenCalled();
   });
 
   it("INT-003 honeypot returns success without writing", async () => {

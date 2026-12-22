@@ -221,7 +221,7 @@ export default async function AuditPage({ params }: PageProps) {
           <ShareSection auditId={audit.id} totalMonthlySavings={audit.totalMonthlySavings} />
         </section>
 
-        <LeadCapture auditId={audit.id} canEmail={Boolean(process.env.RESEND_API_KEY)} />
+        <LeadCapture auditId={audit.id} canEmail={Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)} />
 
         <AuditPricingSources tools={input.tools} />
       </article>

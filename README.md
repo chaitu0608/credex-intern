@@ -56,7 +56,7 @@ npm run test:e2e
 
 - Reports are public to anyone with the link. They hold totals per model, not prompts or raw logs.
 - Seat prices are checked by hand. Dates and sources are in [PRICING_DATA.md](PRICING_DATA.md).
-- Email needs `RESEND_API_KEY`. Without it, the form only collects the address.
+- Email needs `RESEND_API_KEY` and `EMAIL_FROM` (a sender on your verified domain). Without both, the form only collects the address.
 - How the maths works: [docs/AUDIT_ENGINE.md](docs/AUDIT_ENGINE.md).
 - `ARCHITECTURE.md` and the other files in `docs/` were written for the first, seats-only version (branch `archive/spendsense-main`).
 - `unstuck/` is a separate prototype and is not part of this app.

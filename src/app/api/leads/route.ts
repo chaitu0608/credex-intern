@@ -65,11 +65,12 @@ export async function POST(request: NextRequest) {
 
     let emailSent = false;
     const resendKey = process.env.RESEND_API_KEY;
-    if (resendKey) {
+    const from = process.env.EMAIL_FROM;
+    if (resendKey && from) {
       try {
         const resend = new Resend(resendKey);
         const { error } = await resend.emails.send({
-          from: "onboarding@resend.dev",
+          from,
           to: body.email,
           subject,
           text,
