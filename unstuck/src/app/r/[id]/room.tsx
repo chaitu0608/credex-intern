@@ -2,78 +2,79 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StatusPill } from "@/components/status-pill";
-import { setStored, useLive, useStored } from "@/components/live";
-import type { HelpRequest, Message } from "@/components/types";
-
-type Role = "builder" | "helper" | "viewer";
+import { TriageBadges } from "@/components/triage-badges";
+import { pct, useLive, useStored } from "@/components/live";
+import type { HelpRequest, Message, Role } from "@/components/types";
 
 export function Room({ id }: { id: string }) {
   const [r, setR] = useState<HelpRequest | null>(null);
+  const [role, setRole] = useState<Role | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const builderToken = useStored(`unstuck:builder:${id}`);
-  const helperToken = useStored(`unstuck:helper:${id}`);
-  const helperName = useStored("unstuck:helperName");
-  const role: Role = builderToken ? "builder" : helperToken ? "helper" : "viewer";
-  const token = builderToken || helperToken;
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
   const [solving, setSolving] = useState(false);
   const [resolution, setResolution] = useState("");
+  const [publish, setPublish] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
+  const token = useStored(`unstuck:builder:${id}`);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/requests/${id}`, { cache: "no-store" });
+    const res = await fetch(`/api/requests/${id}`, { cache: "no-store", headers: token ? { "x-unstuck-token": token } : {} });
     if (res.status === 404) return setNotFound(true);
-    setR((await res.json()).request);
-  }, [id]);
+    const d = await res.json();
+    setNotFound(false);
+    setR(d.request);
+    setRole(d.role);
+  }, [id, token]);
   useLive((changed) => { if (!changed || changed === id) load(); });
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [r?.messages.length]);
 
-  async function act(body: Record<string, string>) {
+  async function act(body: Record<string, unknown>) {
     setErr("");
     const res = await fetch(`/api/requests/${id}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, ...body }),
+      headers: { "Content-Type": "application/json", ...(token ? { "x-unstuck-token": token } : {}) },
+      body: JSON.stringify(body),
     });
     const data = await res.json();
     if (!res.ok) { setErr(data.error ?? "Failed"); return null; }
+    await load();
     return data;
-  }
-
-  async function claim() {
-    if (!helperName.trim()) { setErr("Set your helper name on the Help others page first."); return; }
-    const data = await act({ type: "claim", helperName });
-    if (data?.helperToken) {
-      setStored(`unstuck:helper:${id}`, data.helperToken);
-    }
   }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
     const t = text; setText("");
-    const ok = await act({ type: "message", role, text: t });
-    if (!ok) setText(t);
+    if (!(await act({ type: "message", text: t }))) setText(t);
   }
 
   async function solve(e: React.FormEvent) {
     e.preventDefault();
-    if (await act({ type: "solve", resolution })) setSolving(false);
+    if (await act({ type: "solve", resolution, publish })) setSolving(false);
   }
 
-  if (notFound) return <p className="text-muted">This request doesn&apos;t exist (the MVP keeps data in memory, so it resets on restart). <Link className="text-accent" href="/">Post a new one →</Link></p>;
-  if (!r) return <p className="text-muted">Loading…</p>;
+  if (notFound) {
+    return (
+      <div className="space-y-2 text-muted">
+        <p>This request is private, or doesn&apos;t exist.</p>
+        <p>Helpers: <Link className="text-accent" href={`/login?next=/r/${id}`}>sign in</Link> to see waiting requests. <Link className="text-accent" href="/">Post your own →</Link></p>
+      </div>
+    );
+  }
+  if (!r || !role) return <p className="text-muted">Loading…</p>;
 
+  const isBuilder = role === "builder";
   const aiThinking = r.status === "ai" && !r.messages.some((m) => m.from === "ai");
-  const canChat = (role === "builder" && r.status === "live") || (role === "helper" && r.status === "live");
+  const t = r.triage;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <section className="flex min-h-[70vh] flex-col rounded-xl border border-line bg-panel">
-        <header className="space-y-1 border-b border-line p-4">
+        <header className="space-y-2 border-b border-line p-4">
           <div className="flex items-center gap-2"><StatusPill status={r.status} /><span className="text-xs text-muted">{r.tool}</span></div>
           <h1 className="text-lg font-semibold">{r.title}</h1>
+          <TriageBadges t={t} />
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
@@ -86,69 +87,104 @@ export function Room({ id }: { id: string }) {
           )}
           {r.messages.map((m) => <Bubble key={m.id} m={m} />)}
           {aiThinking && <p className="text-sm text-sky-300">AI is reading your error…</p>}
-          {r.status === "waiting" && <p className="text-sm text-amber-300">Waiting for a helper to join. Hang tight, you&apos;ll see them appear here.</p>}
+          {r.status === "waiting" && isBuilder && <p className="text-sm text-amber-300">Paging the best-matched helpers online. You&apos;ll see them join here.</p>}
+          {role === "public" && r.resolution && (
+            <div className="rounded-lg border border-accent/40 bg-accent/5 p-3 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-accent">The fix</p>
+              <p className="mt-1 whitespace-pre-wrap">{r.resolution}</p>
+            </div>
+          )}
           <div ref={endRef} />
         </div>
 
-        <footer className="space-y-2 border-t border-line p-4">
+        <footer className="space-y-3 border-t border-line p-4">
           {err && <p className="text-sm text-red-400">{err}</p>}
-          {role === "builder" && r.status === "ai" && !aiThinking && (
-            <div className="flex flex-wrap gap-2">
-              <button className="btn btn-primary" onClick={() => act({ type: "escalate" })}>Still broken: get a human</button>
-              <button className="btn btn-ghost" onClick={() => act({ type: "ai-solved" })}>That fixed it</button>
+          {isBuilder && r.status === "ai" && !aiThinking && (
+            <div className="space-y-2">
+              {t && t.aiLikelySolves < 0.4 && (
+                <p className="text-xs text-amber-300">Our model gives the AI answer a {pct(t.aiLikelySolves)} chance of fixing this alone. A human is probably faster.</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <button className="btn btn-primary" onClick={() => act({ type: "escalate" })}>
+                  Still broken: get a human{t ? ` · $${t.priceUsd}` : ""}
+                </button>
+                <button className="btn btn-ghost" onClick={() => act({ type: "ai-solved" })}>That fixed it</button>
+              </div>
             </div>
           )}
-          {role !== "builder" && r.status === "waiting" && (
-            <button className="btn btn-primary" onClick={claim}>Claim and join live</button>
+          {role === "prospect" && r.status === "waiting" && (
+            <button className="btn btn-primary" onClick={() => act({ type: "claim" })}>Claim and join live</button>
           )}
-          {canChat && (
+          {r.status === "live" && (isBuilder || role === "helper") && (
             <form onSubmit={send} className="flex gap-2">
-              <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Message…" aria-label="Message" autoFocus />
+              <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Message… (secrets are stripped)" aria-label="Message" autoFocus />
               <button className="btn btn-primary">Send</button>
             </form>
           )}
-          {role === "builder" && r.status === "live" && !solving && (
+          {isBuilder && r.status === "live" && !solving && (
             <button className="btn btn-ghost text-sm" onClick={() => setSolving(true)}>Mark solved</button>
           )}
-          {role === "builder" && r.status === "live" && solving && (
+          {isBuilder && r.status === "live" && solving && (
             <form onSubmit={solve} className="space-y-2 rounded-lg border border-accent/40 p-3">
-              <label className="block text-sm" htmlFor="resolution">What was the fix? This becomes the public fix card.</label>
+              <label className="block text-sm" htmlFor="resolution">What was the fix?</label>
               <textarea id="resolution" className="field" rows={2} value={resolution} onChange={(e) => setResolution(e.target.value)} />
+              <label className="flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} />
+                Publish as a public fix card (secrets stripped; held back automatically if it looks private)
+              </label>
               <div className="flex gap-2">
-                <button className="btn btn-primary">Publish fix and close</button>
+                <button className="btn btn-primary">Close as solved</button>
                 <button type="button" className="btn btn-ghost" onClick={() => setSolving(false)}>Cancel</button>
               </div>
             </form>
           )}
-          {r.status === "solved" && <p className="text-sm text-muted">Solved. This room is now a public fix card.</p>}
+          {isBuilder && r.status === "solved" && <AfterSolve r={r} act={act} />}
+          {role === "public" && <p className="text-xs text-muted">Stuck on something similar? <Link className="text-accent" href="/">Get help →</Link></p>}
         </footer>
       </section>
 
       <aside className="space-y-4 text-sm">
-        {r.status === "solved" && r.resolution && (
+        {r.status === "solved" && r.resolution && role !== "public" && (
           <div className="rounded-xl border border-accent/40 bg-accent/5 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-accent">The fix</p>
             <p className="mt-2 whitespace-pre-wrap">{r.resolution}</p>
-            <p className="mt-2 text-xs text-muted">Solved by {r.solvedBy === "ai" ? "AI" : r.helperName}</p>
+            <p className="mt-2 text-xs text-muted">Solved by {r.solvedBy === "ai" ? "AI" : r.helperName} · {r.isPublic ? "public fix card" : "private"}</p>
           </div>
         )}
-        <div className="rounded-xl border border-line p-4 space-y-1 text-muted">
+        <div className="space-y-1 rounded-xl border border-line p-4 text-muted">
           <p>You are: <span className="text-fg">{role}</span></p>
           {r.helperName && <p>Helper: <span className="text-fg">{r.helperName}</span></p>}
-          <p className="pt-2 text-xs">Video and screen-share are coming next. For now, share a Meet or Zoom link in chat.</p>
+          {t && <p className="text-xs">Triage by {t.source === "jev" ? "Jev (calibrated decision model)" : "rules (no model key set)"}</p>}
+          <p className="pt-2 text-xs">Video and screen-share are next. For now, share a Meet or Zoom link in chat.</p>
         </div>
       </aside>
     </div>
   );
 }
 
+function AfterSolve({ r, act }: { r: HelpRequest; act: (b: Record<string, unknown>) => Promise<unknown> }) {
+  return (
+    <div className="space-y-2 text-sm">
+      {r.solvedBy === "helper" && !r.rating && (
+        <div className="flex items-center gap-2">
+          <span className="text-muted">Rate {r.helperName}:</span>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} className="btn btn-ghost px-2 py-1" aria-label={`${n} stars`} onClick={() => act({ type: "rate", stars: n })}>{"★".repeat(n)}</button>
+          ))}
+        </div>
+      )}
+      {r.rating && <p className="text-muted">You rated this {r.rating}/5. Thanks!</p>}
+      <label className="flex items-center gap-2 text-muted">
+        <input type="checkbox" checked={r.isPublic} onChange={(e) => act({ type: "set-public", isPublic: e.target.checked })} />
+        Public fix card
+      </label>
+    </div>
+  );
+}
+
 function Bubble({ m }: { m: Message }) {
   if (m.from === "system") return <p className="text-center text-xs text-muted">{m.text}</p>;
-  const styles = {
-    ai: "border-sky-500/30 bg-sky-500/5",
-    builder: "border-line bg-bg",
-    helper: "border-accent/30 bg-accent/5",
-  }[m.from];
+  const styles = { ai: "border-sky-500/30 bg-sky-500/5", builder: "border-line bg-bg", helper: "border-accent/30 bg-accent/5" }[m.from];
   return (
     <div className={`rounded-lg border p-3 text-sm ${styles}`}>
       <p className="text-xs text-muted">{m.name}</p>

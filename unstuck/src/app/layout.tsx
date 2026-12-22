@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { Account } from "@/components/account";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -25,6 +26,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="flex items-center gap-4 text-sm text-muted">
               <Link href="/" className="hover:text-fg">Get help</Link>
               <Link href="/help" className="hover:text-fg">Help others</Link>
+              <Link href="/fixes" className="hover:text-fg">Fixes</Link>
+              <Account />
             </div>
           </nav>
         </header>

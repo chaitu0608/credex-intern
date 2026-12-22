@@ -1,23 +1,18 @@
 import "server-only";
-import { EventEmitter } from "node:events";
-import { randomUUID } from "node:crypto";
+import type { User } from "./auth";
+import { db } from "./db";
+import type { Triage } from "./decide";
+import { publish } from "./realtime";
+import { redactSecrets } from "./redact";
+import { hashToken, newToken, shortId, tokenMatches } from "./tokens";
 
-/**
- * In-memory store + event bus for the MVP. Runs with zero accounts.
- * Production swap: back these functions with Supabase (Postgres + Realtime);
- * callers only use the exported functions, so the swap stays local to this file.
- */
+/** Postgres-backed store. All writes NOTIFY so every server instance updates its clients. */
 
-export type Status = "ai" | "waiting" | "live" | "solved";
+export type Status = "ai" | "waiting" | "live" | "solved" | "hidden";
 export type Author = "builder" | "helper" | "ai" | "system";
+export type Role = "builder" | "helper" | "prospect" | "public";
 
-export type Message = {
-  id: string;
-  from: Author;
-  name: string;
-  text: string;
-  at: number;
-};
+export type Message = { id: string; from: Author; name: string; text: string; at: number };
 
 export type HelpRequest = {
   id: string;
@@ -27,6 +22,7 @@ export type HelpRequest = {
   errorLog: string;
   builderName: string;
   status: Status;
+  triage: Triage | null;
   createdAt: number;
   escalatedAt?: number;
   claimedAt?: number;
@@ -34,259 +30,309 @@ export type HelpRequest = {
   solvedBy?: "ai" | "helper";
   helperName?: string;
   resolution?: string;
-  example?: boolean;
+  isPublic: boolean;
+  rating?: number;
+  priorityUntil?: number;
   messages: Message[];
 };
 
-type Secrets = { builderToken: string; helperToken?: string };
+const HELPER_ONLINE_SECONDS = 45;
+const PRIORITY_WINDOW_SECONDS = 20;
 
-type DB = {
-  requests: Map<string, HelpRequest>;
-  secrets: Map<string, Secrets>;
-  helpersOnline: Map<string, { name: string; connections: number }>;
-  bus: EventEmitter;
-};
+const ms = (d: Date | null | undefined) => (d ? new Date(d).getTime() : undefined);
 
-const g = globalThis as unknown as { __unstuckDB?: DB };
-
-function db(): DB {
-  if (!g.__unstuckDB) {
-    const bus = new EventEmitter();
-    bus.setMaxListeners(1000);
-    g.__unstuckDB = {
-      requests: new Map(),
-      secrets: new Map(),
-      helpersOnline: new Map(),
-      bus,
-    };
-    seedExamples(g.__unstuckDB);
-  }
-  return g.__unstuckDB;
-}
-
-export const bus = () => db().bus;
-
-function emit(id?: string) {
-  db().bus.emit("change", { id });
-}
-
-const shortId = () => randomUUID().replace(/-/g, "").slice(0, 10);
-
-function msg(from: Author, name: string, text: string): Message {
-  return { id: shortId(), from, name, text, at: Date.now() };
-}
-
-export function createRequest(input: {
-  title: string;
-  tool: string;
-  details: string;
-  errorLog: string;
-  builderName: string;
-}): { request: HelpRequest; builderToken: string } {
-  const id = shortId();
-  const request: HelpRequest = {
-    id,
-    ...input,
-    status: "ai",
-    createdAt: Date.now(),
-    messages: [msg("system", "Unstuck", "Request posted. AI is taking a first pass…")],
-  };
-  const builderToken = randomUUID();
-  db().requests.set(id, request);
-  db().secrets.set(id, { builderToken });
-  emit(id);
-  return { request, builderToken };
-}
-
-export function getRequest(id: string) {
-  return db().requests.get(id);
-}
-
-export function listRequests() {
-  return [...db().requests.values()].sort((a, b) => b.createdAt - a.createdAt);
-}
-
-export function addMessage(id: string, m: Message) {
-  const r = getRequest(id);
-  if (!r) return;
-  r.messages.push(m);
-  emit(id);
-}
-
-export function addAIMessage(id: string, text: string) {
-  addMessage(id, msg("ai", "Unstuck AI", text));
-}
-
-function checkToken(id: string, role: "builder" | "helper", token: string) {
-  const s = db().secrets.get(id);
-  if (!s) return false;
-  return role === "builder" ? s.builderToken === token : s.helperToken === token;
-}
-
-export type ActionResult =
-  | { ok: true; helperToken?: string }
-  | { ok: false; error: string; status: number };
-
-export function act(
-  id: string,
-  action:
-    | { type: "escalate"; token: string }
-    | { type: "ai-solved"; token: string }
-    | { type: "claim"; helperName: string }
-    | { type: "message"; role: "builder" | "helper"; token: string; text: string }
-    | { type: "solve"; token: string; resolution: string }
-): ActionResult {
-  const r = getRequest(id);
-  if (!r) return { ok: false, error: "Not found", status: 404 };
-
-  switch (action.type) {
-    case "escalate": {
-      if (!checkToken(id, "builder", action.token)) return forbidden();
-      if (r.status !== "ai") return conflict("Already escalated");
-      r.status = "waiting";
-      r.escalatedAt = Date.now();
-      r.messages.push(msg("system", "Unstuck", "Paging helpers online…"));
-      emit(id);
-      return { ok: true };
-    }
-    case "ai-solved": {
-      if (!checkToken(id, "builder", action.token)) return forbidden();
-      if (r.status !== "ai") return conflict("Not in AI stage");
-      r.status = "solved";
-      r.solvedBy = "ai";
-      r.solvedAt = Date.now();
-      r.resolution = r.messages.filter((m) => m.from === "ai").at(-1)?.text;
-      r.messages.push(msg("system", "Unstuck", "Solved by AI. Fix card published."));
-      emit(id);
-      return { ok: true };
-    }
-    case "claim": {
-      if (r.status !== "waiting") return conflict("Someone already claimed this");
-      const helperToken = randomUUID();
-      db().secrets.get(id)!.helperToken = helperToken;
-      r.status = "live";
-      r.helperName = action.helperName;
-      r.claimedAt = Date.now();
-      const secs = Math.round((r.claimedAt - (r.escalatedAt ?? r.createdAt)) / 1000);
-      r.messages.push(
-        msg("system", "Unstuck", `${action.helperName} joined in ${secs}s. You're live.`)
-      );
-      emit(id);
-      return { ok: true, helperToken };
-    }
-    case "message": {
-      if (!checkToken(id, action.role, action.token)) return forbidden();
-      if (r.status === "solved") return conflict("Room is closed");
-      const name = action.role === "builder" ? r.builderName : r.helperName ?? "Helper";
-      r.messages.push(msg(action.role, name, action.text));
-      emit(id);
-      return { ok: true };
-    }
-    case "solve": {
-      if (!checkToken(id, "builder", action.token)) return forbidden();
-      if (r.status !== "live") return conflict("Not live");
-      r.status = "solved";
-      r.solvedBy = "helper";
-      r.solvedAt = Date.now();
-      r.resolution = action.resolution || "Solved live with a helper.";
-      r.messages.push(msg("system", "Unstuck", "Marked solved. Fix card published."));
-      emit(id);
-      return { ok: true };
-    }
-  }
-}
-
-const forbidden = (): ActionResult => ({ ok: false, error: "Forbidden", status: 403 });
-const conflict = (error: string): ActionResult => ({ ok: false, error, status: 409 });
-
-/** Presence: a helper counts as online while their console stream is open. */
-export function helperConnect(name: string) {
-  const m = db().helpersOnline;
-  const cur = m.get(name) ?? { name, connections: 0 };
-  cur.connections++;
-  m.set(name, cur);
-  emit();
-  return () => {
-    const c = m.get(name);
-    if (!c) return;
-    c.connections--;
-    if (c.connections <= 0) m.delete(name);
-    emit();
-  };
-}
-
-export function stats() {
-  const all = listRequests().filter((r) => !r.example);
-  const dayAgo = Date.now() - 24 * 3600 * 1000;
-  const claimTimes = all
-    .filter((r) => r.claimedAt && r.escalatedAt)
-    .map((r) => (r.claimedAt! - r.escalatedAt!) / 1000)
-    .sort((a, b) => a - b);
-  const median = claimTimes.length ? claimTimes[Math.floor(claimTimes.length / 2)] : null;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toRequest(r: any, messages: Message[] = []): HelpRequest {
   return {
-    helpersOnline: db().helpersOnline.size,
-    waiting: all.filter((r) => r.status === "waiting").length,
-    live: all.filter((r) => r.status === "live").length,
-    solvedToday: all.filter((r) => r.status === "solved" && (r.solvedAt ?? 0) > dayAgo).length,
-    medianClaimSeconds: median === null ? null : Math.round(median),
+    id: r.id,
+    title: r.title,
+    tool: r.tool,
+    details: r.details,
+    errorLog: r.error_log,
+    builderName: r.builder_name,
+    status: r.status,
+    triage: r.triage,
+    createdAt: ms(r.created_at)!,
+    escalatedAt: ms(r.escalated_at),
+    claimedAt: ms(r.claimed_at),
+    solvedAt: ms(r.solved_at),
+    solvedBy: r.solved_by ?? undefined,
+    helperName: r.helper_name ?? undefined,
+    resolution: r.resolution ?? undefined,
+    isPublic: r.is_public,
+    rating: r.rating ?? undefined,
+    priorityUntil: ms(r.priority_until),
+    messages,
   };
 }
 
-/** Find past solved fixes with overlapping words: the knowledge flywheel. */
-export function similarFixes(text: string, limit = 3) {
-  const words = new Set(
-    text.toLowerCase().match(/[a-z0-9_.-]{4,}/g)?.filter((w) => !STOP.has(w)) ?? []
-  );
-  return listRequests()
-    .filter((r) => r.status === "solved" && r.resolution)
-    .map((r) => {
-      const hay = `${r.title} ${r.details} ${r.errorLog}`.toLowerCase();
-      let score = 0;
-      for (const w of words) if (hay.includes(w)) score++;
-      return { r, score };
-    })
-    .filter((x) => x.score >= 2)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((x) => x.r);
+async function messagesFor(id: string): Promise<Message[]> {
+  const rows = await db()`
+    select id::text, author, name, body, created_at from messages where request_id = ${id} order by id`;
+  return rows.map((m) => ({ id: m.id, from: m.author, name: m.name, text: m.body, at: ms(m.created_at)! }));
 }
 
-const STOP = new Set(["with", "that", "this", "from", "when", "have", "just", "what", "into", "error", "doesn", "keeps", "trying"]);
+async function addMessage(id: string, from: Author, name: string, text: string) {
+  await db()`insert into messages (request_id, author, name, body) values (${id}, ${from}, ${name}, ${text})`;
+}
 
-function seedExamples(d: DB) {
-  const now = Date.now();
-  const examples: Array<Pick<HelpRequest, "title" | "tool" | "details" | "errorLog" | "resolution">> = [
-    {
-      title: "Supabase insert fails with RLS error in my Lovable app",
-      tool: "Lovable",
-      details: "Signup works but creating a project row fails for logged-in users.",
-      errorLog: 'new row violates row-level security policy for table "projects"',
-      resolution:
-        "Add an INSERT policy: create policy \"own rows\" on projects for insert to authenticated with check (auth.uid() = user_id); and make sure the client sends user_id = the signed-in user's id.",
-    },
-    {
-      title: "Claude Code agent keeps re-running the same failing test",
-      tool: "Claude Code",
-      details: "Agent loops on vitest, edits the test instead of the code.",
-      errorLog: "AssertionError: expected 3 to be 4",
-      resolution:
-        "Tell the agent the test is the spec and must not change (add it to CLAUDE.md), run the single test file with --run, and fix the off-by-one in the reducer it pointed at.",
-    },
-  ];
-  for (const [i, e] of examples.entries()) {
-    const id = `example-${i + 1}`;
-    d.requests.set(id, {
-      id,
-      ...e,
-      builderName: "Example",
-      status: "solved",
-      solvedBy: "helper",
-      helperName: "Example helper",
-      createdAt: now - (i + 1) * 3600_000,
-      solvedAt: now - (i + 1) * 3600_000 + 7 * 60_000,
-      example: true,
-      messages: [],
-    });
-    d.secrets.set(id, { builderToken: randomUUID() });
+export async function createRequest(
+  input: { title: string; tool: string; details: string; errorLog: string; builderName: string },
+  builder: User | null
+) {
+  const id = shortId();
+  const builderToken = newToken();
+  const sql = db();
+  await sql.begin(async (tx) => {
+    await tx`
+      insert into requests (id, builder_id, builder_name, builder_token_hash, title, tool, details, error_log, status)
+      values (${id}, ${builder?.id ?? null}, ${input.builderName}, ${hashToken(builderToken)},
+              ${redactSecrets(input.title)}, ${input.tool}, ${redactSecrets(input.details)},
+              ${redactSecrets(input.errorLog)}, 'ai')`;
+    await tx`insert into messages (request_id, author, name, body)
+             values (${id}, 'system', 'Unstuck', 'Request posted. AI is taking a first pass…')`;
+  });
+  await publish({ id });
+  return { id, builderToken };
+}
+
+/** Load a request as seen by this viewer, or null if they may not see it. */
+export async function getForViewer(id: string, viewer: { token?: string | null; user: User | null }) {
+  const [r] = await db()`select * from requests where id = ${id}`;
+  if (!r) return null;
+  const uid = viewer.user?.id;
+  const isBuilder = tokenMatches(viewer.token, r.builder_token_hash) || (!!uid && uid === r.builder_id);
+  const isHelper = !!uid && uid === r.helper_id;
+
+  if (isBuilder || isHelper) {
+    return { role: (isBuilder ? "builder" : "helper") as Role, request: toRequest(r, await messagesFor(id)) };
   }
+  if (viewer.user?.helper && r.status === "waiting" && canSeeQueued(r, uid!)) {
+    return { role: "prospect" as Role, request: toRequest(r) };
+  }
+  if (r.status === "solved" && r.is_public) {
+    const pub = toRequest(r);
+    pub.details = "";
+    pub.builderName = "A builder";
+    return { role: "public" as Role, request: pub };
+  }
+  return null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function canSeeQueued(r: any, uid: string) {
+  if (r.builder_id === uid) return false;
+  const until = ms(r.priority_until);
+  return !until || Date.now() >= until || (r.priority_helper_ids as string[]).includes(uid);
+}
+
+/** Waiting requests this helper may claim (priority-aware) plus their own live rooms. */
+export async function helperQueue(user: User) {
+  const sql = db();
+  const waiting = await sql`
+    select * from requests
+    where status = 'waiting' and builder_id is distinct from ${user.id}
+      and (priority_until is null or priority_until <= now() or ${user.id} = any(priority_helper_ids))
+    order by escalated_at asc limit 50`;
+  const mine = await sql`
+    select * from requests where status = 'live' and helper_id = ${user.id} order by claimed_at desc`;
+  return {
+    waiting: waiting.map((r) => ({ ...toRequest(r), prioritized: (r.priority_helper_ids as string[]).includes(user.id) })),
+    mine: mine.map((r) => toRequest(r)),
+  };
+}
+
+export async function publicFixes(limit = 12) {
+  const rows = await db()`
+    select * from requests where status = 'solved' and is_public order by solved_at desc limit ${limit}`;
+  return rows.map((r) => ({ ...toRequest(r), details: "", builderName: "A builder" }));
+}
+
+/** Full-text search over published fixes: the knowledge flywheel for the AI first pass. */
+export async function similarFixes(text: string, limit = 3) {
+  const words = [...new Set(text.toLowerCase().match(/[a-z][a-z0-9_]{3,}/g) ?? [])].slice(0, 30);
+  if (!words.length) return [];
+  const query = words.join(" | ");
+  const rows = await db()`
+    select title, resolution, ts_rank(search, to_tsquery('english', ${query})) as rank
+    from requests
+    where status = 'solved' and is_public and resolution is not null
+      and search @@ to_tsquery('english', ${query})
+    order by rank desc limit ${limit}`;
+  return rows.filter((r) => r.rank > 0.05).map((r) => ({ title: r.title as string, resolution: r.resolution as string }));
+}
+
+export async function stats() {
+  const [s] = await db()`
+    select
+      (select count(*) from helper_profiles where last_seen > now() - make_interval(secs => ${HELPER_ONLINE_SECONDS}))::int as helpers_online,
+      (select count(*) from requests where status = 'waiting')::int as waiting,
+      (select count(*) from requests where status = 'live')::int as live,
+      (select count(*) from requests where status = 'solved' and solved_at > now() - interval '24 hours')::int as solved_today,
+      (select percentile_cont(0.5) within group (order by extract(epoch from claimed_at - escalated_at))
+         from requests where claimed_at is not null and escalated_at > now() - interval '7 days') as median_claim`;
+  return {
+    helpersOnline: s.helpers_online,
+    waiting: s.waiting,
+    live: s.live,
+    solvedToday: s.solved_today,
+    medianClaimSeconds: s.median_claim == null ? null : Math.round(Number(s.median_claim)),
+  };
+}
+
+export async function addAIMessage(id: string, text: string) {
+  await addMessage(id, "ai", "Unstuck AI", text);
+  await publish({ id });
+}
+
+export async function setTriage(id: string, t: Triage) {
+  const hide = t.abusive >= 0.8;
+  await db()`
+    update requests set triage = ${db().json(t)}, status = case when ${hide} then 'hidden' else status end
+    where id = ${id}`;
+  if (hide) await addMessage(id, "system", "Unstuck", "This post was flagged as spam and hidden. If that's wrong, post again with the actual error.");
+  await publish({ id });
+}
+
+export async function onlineHelpers() {
+  const rows = await db()`
+    select user_id, display_name, skills, rating_sum, rating_count, solves from helper_profiles
+    where last_seen > now() - make_interval(secs => ${HELPER_ONLINE_SECONDS})`;
+  return rows.map((h) => ({
+    id: h.user_id as string,
+    displayName: h.display_name as string,
+    skills: h.skills as string[],
+    rating: h.rating_count ? h.rating_sum / h.rating_count : null,
+    solves: h.solves as number,
+  }));
+}
+
+export async function setPriority(id: string, helperIds: string[]) {
+  await db()`
+    update requests set priority_helper_ids = ${helperIds},
+      priority_until = now() + make_interval(secs => ${helperIds.length ? PRIORITY_WINDOW_SECONDS : 0})
+    where id = ${id} and status = 'waiting'`;
+  await publish({ id });
+}
+
+export async function heartbeat(userId: string) {
+  await db()`update helper_profiles set last_seen = now() where user_id = ${userId}`;
+}
+
+export type ActionResult = { ok: true; isPublic?: boolean } | { ok: false; error: string; status: number };
+const fail = (status: number, error: string): ActionResult => ({ ok: false, status, error });
+
+type Viewer = { token?: string | null; user: User | null };
+
+async function loadRole(id: string, v: Viewer) {
+  const [r] = await db()`select * from requests where id = ${id}`;
+  if (!r) return null;
+  const uid = v.user?.id;
+  const builder = tokenMatches(v.token, r.builder_token_hash) || (!!uid && uid === r.builder_id);
+  const helper = !!uid && uid === r.helper_id;
+  return { r, builder, helper };
+}
+
+export async function escalate(id: string, v: Viewer): Promise<ActionResult> {
+  const x = await loadRole(id, v);
+  if (!x) return fail(404, "Not found");
+  if (!x.builder) return fail(403, "Forbidden");
+  const [r] = await db()`
+    update requests set status = 'waiting', escalated_at = now() where id = ${id} and status = 'ai' returning id`;
+  if (!r) return fail(409, "Already escalated");
+  await addMessage(id, "system", "Unstuck", "Finding the best-matched helper online…");
+  await publish({ id });
+  return { ok: true };
+}
+
+export async function aiSolved(id: string, v: Viewer): Promise<ActionResult> {
+  const x = await loadRole(id, v);
+  if (!x) return fail(404, "Not found");
+  if (!x.builder) return fail(403, "Forbidden");
+  const [ai] = await db()`select body from messages where request_id = ${id} and author = 'ai' order by id desc limit 1`;
+  const [r] = await db()`
+    update requests set status = 'solved', solved_by = 'ai', solved_at = now(), resolution = ${ai?.body ?? null}
+    where id = ${id} and status = 'ai' returning id`;
+  if (!r) return fail(409, "Not in AI stage");
+  await addMessage(id, "system", "Unstuck", "Solved by AI.");
+  await publish({ id });
+  return { ok: true };
+}
+
+export async function claim(id: string, user: User | null): Promise<ActionResult> {
+  if (!user?.helper) return fail(401, "Sign in as a helper to claim requests");
+  const [r] = await db()`
+    update requests set status = 'live', claimed_at = now(), helper_id = ${user.id}, helper_name = ${user.helper.displayName}
+    where id = ${id} and status = 'waiting' and builder_id is distinct from ${user.id}
+      and (priority_until is null or priority_until <= now() or ${user.id} = any(priority_helper_ids))
+    returning extract(epoch from claimed_at - escalated_at)::int as secs`;
+  if (!r) return fail(409, "Someone already claimed this, or it's reserved for a better-matched helper for a few seconds");
+  await db()`update helper_profiles set last_claim_at = now() where user_id = ${user.id}`;
+  await addMessage(id, "system", "Unstuck", `${user.helper.displayName} joined in ${r.secs}s. You're live.`);
+  await publish({ id });
+  return { ok: true };
+}
+
+export async function postMessage(id: string, v: Viewer, text: string): Promise<ActionResult> {
+  const x = await loadRole(id, v);
+  if (!x) return fail(404, "Not found");
+  if (!x.builder && !x.helper) return fail(403, "Forbidden");
+  if (x.r.status !== "live") return fail(409, "Chat is only open while live");
+  const role: Author = x.builder ? "builder" : "helper";
+  const name = x.builder ? x.r.builder_name : x.r.helper_name;
+  await addMessage(id, role, name, redactSecrets(text));
+  await publish({ id });
+  return { ok: true };
+}
+
+export async function solve(
+  id: string,
+  v: Viewer,
+  resolution: string,
+  publishConsent: boolean,
+  safeProbability: number
+): Promise<ActionResult> {
+  const x = await loadRole(id, v);
+  if (!x) return fail(404, "Not found");
+  if (!x.builder) return fail(403, "Only the builder can mark this solved");
+  const isPublic = publishConsent && safeProbability >= 0.7;
+  const clean = redactSecrets(resolution) || "Solved live with a helper.";
+  const sql = db();
+  const [r] = await sql`
+    update requests set status = 'solved', solved_by = 'helper', solved_at = now(), resolution = ${clean}, is_public = ${isPublic}
+    where id = ${id} and status = 'live' returning helper_id`;
+  if (!r) return fail(409, "Not live");
+  await sql`update helper_profiles set solves = solves + 1 where user_id = ${r.helper_id}`;
+  await addMessage(
+    id,
+    "system",
+    "Unstuck",
+    isPublic ? "Marked solved. Fix card published." : "Marked solved. The fix card stays private."
+  );
+  await publish({ id });
+  return { ok: true, isPublic };
+}
+
+/** AI-solved requests are published only with consent too. */
+export async function setPublic(id: string, v: Viewer, isPublic: boolean): Promise<ActionResult> {
+  const x = await loadRole(id, v);
+  if (!x) return fail(404, "Not found");
+  if (!x.builder) return fail(403, "Forbidden");
+  await db()`update requests set is_public = ${isPublic} where id = ${id} and status = 'solved'`;
+  await publish({ id });
+  return { ok: true, isPublic };
+}
+
+export async function rate(id: string, v: Viewer, stars: number): Promise<ActionResult> {
+  const x = await loadRole(id, v);
+  if (!x) return fail(404, "Not found");
+  if (!x.builder) return fail(403, "Forbidden");
+  const sql = db();
+  const [r] = await sql`
+    update requests set rating = ${stars}
+    where id = ${id} and status = 'solved' and solved_by = 'helper' and rating is null returning helper_id`;
+  if (!r) return fail(409, "Already rated, or nothing to rate");
+  await sql`update helper_profiles set rating_sum = rating_sum + ${stars}, rating_count = rating_count + 1 where user_id = ${r.helper_id}`;
+  await publish({ id });
+  return { ok: true };
 }

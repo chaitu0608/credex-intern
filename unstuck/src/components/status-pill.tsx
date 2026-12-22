@@ -5,6 +5,7 @@ const MAP: Record<Status, { label: string; cls: string }> = {
   waiting: { label: "Waiting for a human", cls: "bg-amber-500/15 text-amber-300" },
   live: { label: "Live", cls: "bg-accent/15 text-accent" },
   solved: { label: "Solved", cls: "bg-white/10 text-muted" },
+  hidden: { label: "Hidden", cls: "bg-red-500/15 text-red-300" },
 };
 
 export function StatusPill({ status }: { status: Status }) {

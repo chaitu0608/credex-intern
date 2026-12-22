@@ -1,31 +1,39 @@
 import { NextResponse, after, connection } from "next/server";
-import { createRequest, listRequests, stats } from "@/lib/store";
-import { runAIAttempt } from "@/lib/ai";
+import { currentUser } from "@/lib/auth";
+import { afterCreate } from "@/lib/ai";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { createRequest, helperQueue, publicFixes, stats } from "@/lib/store";
 
 export async function GET() {
-  await connection(); // live data: never prerender
-  return NextResponse.json({ requests: listRequests().map(publicView), stats: stats() });
+  await connection();
+  const user = await currentUser();
+  const [s, fixes, queue] = await Promise.all([
+    stats(),
+    publicFixes(),
+    user?.helper ? helperQueue(user) : Promise.resolve(null),
+  ]);
+  return NextResponse.json({ stats: s, fixes, queue });
 }
 
 export async function POST(req: Request) {
+  if (!(await rateLimit(`create:${clientIp(req)}`, 10, 3600))) {
+    return NextResponse.json({ error: "Too many requests. Try again in a bit." }, { status: 429 });
+  }
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const str = (k: string, max: number) =>
     typeof body?.[k] === "string" ? (body[k] as string).trim().slice(0, max) : "";
-  const title = str("title", 140);
-  const tool = str("tool", 40) || "Other";
-  const details = str("details", 2000);
-  const errorLog = str("errorLog", 6000);
-  const builderName = str("builderName", 40) || "Builder";
-  if (title.length < 8) {
+  const input = {
+    title: str("title", 140),
+    tool: str("tool", 40) || "Other",
+    details: str("details", 2000),
+    errorLog: str("errorLog", 6000),
+    builderName: str("builderName", 40) || "Builder",
+  };
+  if (input.title.length < 8) {
     return NextResponse.json({ error: "Describe the problem in at least a few words." }, { status: 400 });
   }
-  const { request, builderToken } = createRequest({ title, tool, details, errorLog, builderName });
-  after(() => runAIAttempt(request));
-  return NextResponse.json({ id: request.id, builderToken });
-}
-
-// Strip nothing secret (tokens live elsewhere) but keep payloads small for lists.
-function publicView(r: ReturnType<typeof listRequests>[number]) {
-  const { messages, ...rest } = r;
-  return { ...rest, messageCount: messages.length };
+  const user = await currentUser();
+  const { id, builderToken } = await createRequest(input, user);
+  after(() => afterCreate({ id, ...input }));
+  return NextResponse.json({ id, builderToken });
 }

@@ -2,13 +2,13 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 /** Subscribe to server change events (also fires once on connect, so it doubles as the initial load). onChange gets the changed request id (or undefined for global changes). */
-export function useLive(onChange: (id?: string) => void, helperName?: string) {
+export function useLive(onChange: (id?: string) => void, presence = false) {
   const cb = useRef(onChange);
   useEffect(() => {
     cb.current = onChange;
   });
   useEffect(() => {
-    const url = helperName ? `/api/stream?helper=${encodeURIComponent(helperName)}` : "/api/stream";
+    const url = presence ? "/api/stream?presence=1" : "/api/stream";
     const es = new EventSource(url);
     es.onmessage = (e) => {
       const data = JSON.parse(e.data) as { id?: string; ping?: number; hello?: boolean };
@@ -17,7 +17,7 @@ export function useLive(onChange: (id?: string) => void, helperName?: string) {
       cb.current(data.hello ? undefined : data.id);
     };
     return () => es.close();
-  }, [helperName]);
+  }, [presence]);
 }
 
 export const timeAgo = (t: number) => {
@@ -51,3 +51,10 @@ export function useStored(key: string) {
     () => ""
   );
 }
+
+export const CATEGORY_LABEL: Record<string, string> = {
+  auth: "Auth", database: "Database", deploy: "Deploy", build: "Build", agent: "AI agent",
+  api: "APIs", frontend: "Frontend", other: "Other",
+};
+export const SKILL_OPTIONS = [...TOOLS.filter((t) => t !== "Other"), ...Object.keys(CATEGORY_LABEL).filter((c) => c !== "other")];
+export const pct = (p: number) => `${Math.round(p * 100)}%`;
