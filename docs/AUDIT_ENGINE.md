@@ -1,53 +1,32 @@
 # Audit engine
 
-**Canonical implementation:** [`src/lib/auditEngine.ts`](../src/lib/auditEngine.ts)  
-**List prices:** [`src/lib/pricing.ts`](../src/lib/pricing.ts) + [`PRICING_DATA.md`](../PRICING_DATA.md)
+Two engines, both plain code. No model produces a dollar figure.
 
-The engine **never** calls OpenAI. All dollar amounts are deterministic.
+## Token bills: `src/lib/usage.ts`
 
-## Pipeline
+1. `parseUsage` reads ccusage JSON, the Anthropic and OpenAI usage reports, or any CSV with a model column and token columns. It runs in the browser and keeps only totals per model.
+2. `toCatalog` turns the live Vercel AI Gateway catalogue into prices, batch prices included.
+3. `cheaperModels` lists current, cheaper models from the same vendor. It drops any that are both older and pricier than another option.
+4. `planLine` picks the option with the best saving multiplied by its odds, then looks at batch and caching.
 
-```text
-AuditInput (tools, teamSize, useCase)
-    → per tool: analyzeToolEntry
-    → stack: Cursor + Copilot overlap (coding/mixed)
-    → stack: writing duplicate consolidation
-    → merge recommendations (stack rule wins if higher savings)
-    → sum → totalMonthlySavings, totalAnnualSavings, isHighSavings
-```
+Rules worth knowing:
 
-## Per-tool rule order
+- The starting cost is the lower of the reported bill and list price.
+- Odds of 85% or more go under **Do now** and count. 60% to 85% goes under **Check first** and does not count. Below that it is not shown.
+- Caching is never counted, because its size depends on the prompts.
+- A newer release in the same tier that costs less gets 90% by rule.
+- Someone on a flat plan is not charged per token, so they get a plan versus API comparison instead.
 
-First matching rule with positive economics wins:
+### Where Jev fits: `src/lib/agent.ts`
 
-1. **`optimize-seats`** — Claude Team &lt; 5 seats; ChatGPT Team solo; Copilot Enterprise &lt; 10 seats
-2. **`downgrade`** — Claude Max→Pro; Cursor Business→Pro solo; Gemini Ultra→Pro
-3. **`switch-tool`** — e.g. Copilot Business vs Windsurf; ChatGPT Team vs Claude Pro
-4. **`use-credits`** — API tools; $0 fabricated %; may mention Credex for high API spend
-5. **`right-sized`** — No change; $0 savings
+For each model, Jev answers three questions about the customer's one-line description: which is the least capable model that would still do the job, can results wait a day, and does the input repeat. The first is an ordered choice, so the odds that a model is good enough are its own probability plus those of every less capable option.
 
-## Stack rules
+If Jev is unreachable, `judgeByRules` takes over. It is capped at 75%, so on its own it can never put a model downgrade or a batch move under Do now.
 
-| Rule | Trigger | Effect |
-|------|---------|--------|
-| Cursor + Copilot overlap | `coding` or `mixed`, both present | Drop lower-spend IDE |
-| Writing duplicates | `writing` or `mixed`, 2+ writing tools | Keep highest spend; cap savings at list price |
+## Subscriptions: `src/lib/auditEngine.ts`
 
-## Thresholds
-
-| Constant | Value | UI effect |
-|----------|-------|-----------|
-| `HIGH_SAVINGS_THRESHOLD_MONTHLY` | $500/mo | Credex CTA + high-savings hero |
-| `HONEST_PATH_MAX_MONTHLY` | $100/mo | “Spending well” copy when not high-savings |
-
-## Savings math
+Checks seats, same-vendor downgrades, Cursor and Copilot overlap, and duplicate writing assistants against `src/lib/pricing.ts`.
 
 - `savings = max(0, min(monthlySpend, currentListPrice) - recommendedListPrice)`
-- `totalAnnualSavings = totalMonthlySavings × 12`
-- Savings never exceed the `monthlySpend` the user reports, so discounts and seat minimums cannot inflate them
-
-## Tests
-
-23 engine tests in [`tests/unit/audit-engine.test.ts`](../tests/unit/audit-engine.test.ts) — see [`TESTS.md`](../TESTS.md).
-
-**Related:** [`PRODUCT_DECISIONS.md`](PRODUCT_DECISIONS.md), [`PROMPTS.md`](../PROMPTS.md) (AI boundaries)
+- Dropping or switching a tool is listed under Check first and stays out of the headline.
+- `HIGH_SAVINGS_THRESHOLD_MONTHLY` ($500) shows the Credex link.

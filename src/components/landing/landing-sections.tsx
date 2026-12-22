@@ -1,149 +1,65 @@
-const PROBLEMS = [
+const STEPS = [
   {
-    title: "AI overspending",
-    body: "Teams stack Cursor, Claude, ChatGPT, and Copilot without reconciling seat minimums or plan tiers — spend drifts 20–40% above list-fit pricing.",
+    title: "Your numbers, read on your device",
+    body: "Usage exports are added up in your browser. Only the totals per model are sent. Invoice text goes to the server to be read and is not stored.",
   },
   {
-    title: "Subscription chaos",
-    body: "Monthly invoices across vendors make it hard to see total AI burn or which line items are actually necessary for your team size.",
+    title: "Judgement, with odds",
+    body: "Jev, a decision model, estimates whether a cheaper model would still do each job. Above 85% goes under Do now. Lower odds go under Check first and stay out of your total.",
   },
   {
-    title: "Duplicate tools",
-    body: "Overlapping IDE assistants and chat products often mean paying twice for the same coding or writing workflow.",
+    title: "Prices from code, never from a chatbot",
+    body: "Every dollar is worked out from your tokens and today's list prices. If a language model writes a figure that isn't in the audit, we throw its text away.",
   },
-] as const;
+];
 
-const QUOTES = [
+const FAQ = [
   {
-    text: "I found $340/mo in overspend in 3 minutes — already cancelled one seat.",
-    role: "Founder, seed-stage SaaS",
+    q: "Is it free?",
+    a: "Yes, and there is no login. Credex sells discounted AI credits, so if we find more than $500 a month you will see a link to ask them for a quote. The plan is yours either way.",
   },
   {
-    text: "Finally a tool that doesn't try to sell me a consultant.",
-    role: "Engineering manager, Series A",
+    q: "How current are the prices?",
+    a: "Model prices come from a live catalogue and refresh daily. Seat prices are checked by hand, and every report shows the date and the vendor's page.",
   },
   {
-    text: "Took my audit screenshot to the next finance review. Made the cut decision a 2-minute call.",
-    role: "Operations lead, Series B",
+    q: "What do you store?",
+    a: "The totals per model, your one-line descriptions, your subscriptions and the result. Anyone with the report link can open it, so leave out names and secrets.",
   },
-] as const;
+  {
+    q: "What if there is nothing to cut?",
+    a: "We say so. A saving is never larger than what you told us you pay.",
+  },
+];
 
-const FAQ_ITEMS = [
-  {
-    q: "Is this actually free? What's the catch?",
-    a: "Yes — the audit costs nothing and requires no login. Credex sells discounted AI infrastructure credits. For audits showing more than $500/month in potential savings, we surface a Credex consultation CTA. The per-tool recommendations are yours either way.",
-  },
-  {
-    q: "How do you know your pricing numbers are right?",
-    a: "Every price traces to the vendor's public pricing page. We re-verify regularly. See PRICING_DATA.md in the repo for source URLs and verification dates.",
-  },
-  {
-    q: "Why don't you require an email upfront?",
-    a: "Gating the audit behind email destroys conversion. An email captured after someone has seen real savings is worth more — we always show the audit first.",
-  },
-  {
-    q: "Do you store my company's spend data?",
-    a: "Only the inputs you submitted and the resulting audit are stored, linked to a random ID. Email is only attached if you save the report. The audit URL is public — no PII on the audit page itself.",
-  },
-  {
-    q: "What if my stack is already optimized?",
-    a: "You'll see a Stack optimized result. We don't manufacture savings. You can still save the report and we'll notify you when new optimization rules apply.",
-  },
-] as const;
-
-export function LandingProblem() {
+export function LandingSections() {
   return (
-    <section className="border-t border-border py-16 sm:py-20">
-      <div className="mx-auto max-w-3xl text-center">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          The problem
-        </p>
-        <h2 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-          AI spend is opaque until finance asks
+    <>
+      <section id="how-it-works" className="scroll-mt-20 py-16 sm:py-20">
+        <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          Why you can trust the number
         </h2>
-      </div>
-      <div className="mt-10 grid gap-6 sm:grid-cols-3">
-        {PROBLEMS.map((item) => (
-          <div
-            key={item.title}
-            className="rounded-xl border border-border bg-card p-6 shadow-sm"
-          >
-            <h3 className="font-semibold text-foreground">{item.title}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              {item.body}
-            </p>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export function LandingSocialProof() {
-  return (
-    <section className="border-t border-border bg-muted/15 py-16 sm:py-20">
-      <div className="text-center">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          Social proof
-        </p>
-        <h2 className="font-display mt-3 text-2xl font-bold tracking-tight">
-          Built for finance-minded teams
-        </h2>
-      </div>
-      <div className="mt-10 grid gap-6 md:grid-cols-3">
-        {QUOTES.map((quote) => (
-          <blockquote
-            key={quote.role}
-            className="rounded-xl border border-border bg-card p-6"
-          >
-            <p className="text-sm leading-relaxed text-foreground/90">
-              &ldquo;{quote.text}&rdquo;
-            </p>
-            <footer className="mt-4 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
-              — {quote.role}
-            </footer>
-          </blockquote>
-        ))}
-      </div>
-      <p className="mt-8 text-center font-mono text-[10px] text-muted-foreground">
-        Placeholder quotes — replace with real user feedback post-launch. Tools
-        benchmarked: Cursor · Claude · ChatGPT · Copilot · Gemini · Windsurf
-      </p>
-    </section>
-  );
-}
-
-export function LandingFaq() {
-  return (
-    <section id="faq" className="border-t border-border py-16 sm:py-20">
-      <div className="mx-auto max-w-2xl">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          FAQ
-        </p>
-        <h2 className="font-display mt-3 text-2xl font-bold tracking-tight">
-          Common questions
-        </h2>
-        <div className="mt-8 space-y-3">
-          {FAQ_ITEMS.map((item) => (
-            <details
-              key={item.q}
-              className="group rounded-lg border border-border bg-card px-4 py-3"
-            >
-              <summary className="cursor-pointer list-none text-sm font-medium text-foreground sm:text-base [&::-webkit-details-marker]:hidden">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 pr-2">{item.q}</span>
-                  <span className="shrink-0 font-mono text-xs text-muted-foreground group-open:rotate-45">
-                    +
-                  </span>
-                </span>
-              </summary>
-              <p className="mt-3 pb-2 text-sm leading-relaxed text-muted-foreground">
-                {item.a}
-              </p>
-            </details>
+        <div className="mt-8 grid gap-8 sm:grid-cols-3">
+          {STEPS.map((s) => (
+            <div key={s.title} className="border-t border-foreground/20 pt-4">
+              <h3 className="font-semibold">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
+            </div>
           ))}
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section id="faq" className="scroll-mt-20 border-t border-border py-16">
+        <h2 className="font-display text-2xl font-bold tracking-tight">Questions</h2>
+        <dl className="mt-8 grid gap-x-12 gap-y-8 sm:grid-cols-2">
+          {FAQ.map((item) => (
+            <div key={item.q}>
+              <dt className="font-semibold">{item.q}</dt>
+              <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </>
   );
 }

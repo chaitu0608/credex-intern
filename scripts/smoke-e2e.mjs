@@ -66,9 +66,8 @@ async function main() {
     process.exit(1);
   }
   if (
-    !pageHtml.includes("Potential savings") &&
-    !pageHtml.includes("Small wins available") &&
-    !pageHtml.includes("Stack optimized")
+    !pageHtml.includes("a month to save now") &&
+    !pageHtml.includes("Nothing obvious to cut today")
   ) {
     console.error("✗ Results page missing savings hero");
     process.exit(1);

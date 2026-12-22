@@ -1,3 +1,5 @@
+import type { TokenPlan, Usage } from "@/lib/usage";
+
 /** Supported AI tool identifiers */
 export type AITool =
   | "cursor"
@@ -26,6 +28,10 @@ export interface AuditInput {
   tools: ToolEntry[];
   teamSize: number;
   useCase: UseCase;
+  /** Token bill, when the customer brought a usage export */
+  usage?: Usage;
+  /** What we found in it. Set by the server, never accepted from the client. */
+  tokenPlan?: TokenPlan;
   /** Honeypot — should always be empty */
   website?: string;
 }
@@ -62,7 +68,7 @@ export interface AuditResult {
   totalMonthlySavings: number;
   totalAnnualSavings: number;
   aiSummary: string;
-  /** OpenAI API vs deterministic fallback */
+  /** Language model vs deterministic template */
   summarySource: SummarySource;
   createdAt: string;
   /** true when totalMonthlySavings > 500 */

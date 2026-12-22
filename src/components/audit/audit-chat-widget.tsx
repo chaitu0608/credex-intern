@@ -10,8 +10,8 @@ const MAX_USER_TURNS = 6;
 
 const STARTER_PROMPTS = [
   "What should I do first?",
-  "Why is Credex mentioned?",
-  "Is my stack already optimal?",
+  "What if we add 3 people?",
+  "What would this cost on another model?",
 ] as const;
 
 type ChatRole = "user" | "assistant";
@@ -19,6 +19,8 @@ type ChatRole = "user" | "assistant";
 type ChatMessage = {
   role: ChatRole;
   content: string;
+  /** Calculations the agent actually ran for this answer */
+  checked?: string[];
 };
 
 interface AuditChatWidgetProps {
@@ -31,7 +33,7 @@ export default function AuditChatWidget({ auditId }: AuditChatWidgetProps) {
     {
       role: "assistant",
       content:
-        "Ask me about this audit — I'll explain the recommendations and savings using only what's in your report.",
+        "Ask a what-if. I rerun the audit with your change, so the numbers are real.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -74,21 +76,24 @@ export default function AuditChatWidget({ auditId }: AuditChatWidgetProps) {
         body: JSON.stringify({ messages: payload }),
       });
 
-      const data = (await res.json()) as { reply?: string; error?: string };
+      const data = (await res.json()) as { reply?: string; checked?: string[]; error?: string };
       const reply =
         data.reply ??
         (res.status === 429
           ? "Too many requests — try again in a bit."
-          : "I can't reach the assistant right now. Your audit numbers above are still valid.");
+          : "The assistant is unavailable right now. Every number on this page still stands.");
 
-      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: reply, checked: data.checked },
+      ]);
     } catch {
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
           content:
-            "I can't reach the assistant right now. Your audit numbers above are still valid.",
+            "The assistant is unavailable right now. Every number on this page still stands.",
         },
       ]);
     } finally {
@@ -117,7 +122,7 @@ export default function AuditChatWidget({ auditId }: AuditChatWidgetProps) {
         >
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              Ask about this audit
+              Ask a what-if
             </p>
             <Button
               type="button"
@@ -146,6 +151,11 @@ export default function AuditChatWidget({ auditId }: AuditChatWidgetProps) {
                 )}
               >
                 {msg.content}
+                {msg.checked && msg.checked.length > 0 && (
+                  <span className="mt-1.5 block text-xs text-savings">
+                    {msg.checked.join(" · ")}
+                  </span>
+                )}
               </div>
             ))}
             {loading && (
@@ -211,7 +221,7 @@ export default function AuditChatWidget({ auditId }: AuditChatWidgetProps) {
           "max-sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 sm:right-6"
         )}
         aria-expanded={open}
-        aria-label={open ? "Close audit chat" : "Ask about this audit"}
+        aria-label={open ? "Close audit chat" : "Ask a what-if question"}
       >
         {open ? (
           <X className="h-5 w-5" />
@@ -219,7 +229,7 @@ export default function AuditChatWidget({ auditId }: AuditChatWidgetProps) {
           <>
             <MessageCircle className="h-5 w-5" />
             <span className="hidden text-sm font-medium sm:inline">
-              Ask about this audit
+              Ask a what-if
             </span>
           </>
         )}

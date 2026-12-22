@@ -6,7 +6,7 @@ interface BrandLockupProps {
   className?: string;
   markSize?: "sm" | "md";
   href?: string;
-  /** Hide SpendSense label on very narrow screens */
+  /** Show only the product name on very narrow screens */
   compact?: boolean;
 }
 
@@ -24,12 +24,7 @@ export function BrandLockup({
         className
       )}
     >
-      <span
-        className={cn(
-          "font-display truncate text-base font-bold tracking-tight text-foreground sm:text-lg",
-          compact && "max-[380px]:hidden"
-        )}
-      >
+      <span className="font-display truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
         SpendSense
       </span>
       <span
@@ -40,7 +35,11 @@ export function BrandLockup({
       >
         by
       </span>
-      <CredexMark size={markSize} variant="lockup" />
+      <CredexMark
+        size={markSize}
+        variant="lockup"
+        className={cn(compact && "max-[380px]:hidden")}
+      />
     </Link>
   );
 }

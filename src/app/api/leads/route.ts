@@ -3,13 +3,14 @@ import { Resend } from "resend";
 import { getAppUrl } from "@/lib/app-url";
 import { getClientIp } from "@/lib/client-ip";
 import { checkRateLimit, getAudit, saveLead } from "@/lib/supabase";
+import { usd } from "@/lib/usage";
 import { isHoneypotTriggered, validateLeadInput } from "@/lib/validation";
 import type { LeadCapture } from "@/types";
 
 export async function POST(request: NextRequest) {
   try {
     const ip = getClientIp(request);
-    const allowed = await checkRateLimit(ip);
+    const allowed = await checkRateLimit(`lead:${ip}`);
     if (!allowed) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
@@ -52,18 +53,14 @@ export async function POST(request: NextRequest) {
 
     const subject =
       savings > 0
-        ? `Your AI Spend Audit — $${savings}/mo savings found`
-        : "Your AI Spend Audit — Stack optimized";
+        ? `Your AI bill audit: ${usd(savings)}/mo to save now`
+        : "Your AI bill audit: nothing obvious to cut";
 
-    let text = `Thanks for saving your audit.\n\nView your report: ${shareUrl}\n\n`;
+    let text = `Here is your report: ${shareUrl}\n\n`;
     if (savings > 0) {
-      text += `Potential savings: $${savings}/month ($${audit.totalAnnualSavings}/year).\n`;
+      text += `Safe to save now: ${usd(savings)}/month (${usd(audit.totalAnnualSavings)}/year).\n`;
     } else {
-      text += "Your stack looks well-optimized based on current inputs.\n";
-    }
-    if (audit.isHighSavings) {
-      text +=
-        "\nCredex may reach out to help you capture additional savings through discounted AI infrastructure credits.\n";
+      text += "We found nothing obvious to cut from what you gave us.\n";
     }
 
     let emailSent = false;

@@ -8,6 +8,8 @@ Format: `- Plan: $X/unit — URL — verified YYYY-MM-DD`
 
 ---
 
+**Rechecked 2026-12-23:** Claude Pro, Max and Team, ChatGPT Business, Copilot Business and Enterprise, and Windsurf (now Devin). Each row shows its own date. The US pages for Cursor and Gemini could not be read that day, so those rows are still from 2026-05-22. Token prices are not in this file: they come live from the Vercel AI Gateway catalogue.
+
 ## Cursor
 
 - Hobby: $0 — https://cursor.com/pricing — verified 2026-05-22
@@ -18,15 +20,15 @@ Format: `- Plan: $X/unit — URL — verified YYYY-MM-DD`
 ## GitHub Copilot
 
 - Individual: $10/user/month — https://github.com/features/copilot/plans — verified 2026-05-22
-- Business: $19/user/month — https://github.com/features/copilot/plans — verified 2026-05-22
-- Enterprise: $39/user/month — https://github.com/features/copilot/plans — verified 2026-05-22
+- Business: $19/user/month — https://docs.github.com/en/copilot/get-started/plans — verified 2026-12-23
+- Enterprise: $39/user/month — https://docs.github.com/en/copilot/get-started/plans — verified 2026-12-23
 
 ## Claude (Anthropic)
 
 - Free: $0 — https://www.anthropic.com/pricing — verified 2026-05-22
-- Pro: $20/user/month — https://www.anthropic.com/pricing — verified 2026-05-22
-- Max: $100/user/month — https://www.anthropic.com/pricing — verified 2026-05-22
-- Team: $25/user/month (min 5 seats; standard seat, monthly billing) — https://www.anthropic.com/pricing — verified 2026-05-22
+- Pro: $20/user/month — https://claude.com/pricing — verified 2026-12-23
+- Max: $100/user/month — https://claude.com/pricing — verified 2026-12-23
+- Team: $25/user/month (2 to 150 seats; standard seat, monthly billing) — https://claude.com/pricing — verified 2026-12-23
 - Enterprise: custom — https://www.anthropic.com/pricing — verified 2026-05-22
 - API: usage-based — https://www.anthropic.com/pricing — verified 2026-05-22
 
@@ -34,7 +36,7 @@ Format: `- Plan: $X/unit — URL — verified YYYY-MM-DD`
 
 - Free: $0 — https://openai.com/chatgpt/pricing — verified 2026-05-22
 - Plus: $20/user/month — https://openai.com/chatgpt/pricing — verified 2026-05-22
-- Team: $25/user/month (min 2 seats; monthly billing; vendor label “Business”) — https://openai.com/chatgpt/pricing — verified 2026-05-22
+- Team: $25/user/month (monthly billing; vendor label “Business”) — https://help.openai.com/en/articles/8792828 — verified 2026-12-23
 - Enterprise: custom — https://openai.com/chatgpt/pricing — verified 2026-05-22
 - API: usage-based — https://openai.com/api/pricing — verified 2026-05-22
 
@@ -53,13 +55,13 @@ Format: `- Plan: $X/unit — URL — verified YYYY-MM-DD`
 - Ultra (Google AI Ultra, 20× usage tier): $199.99/month — https://gemini.google/subscriptions — verified 2026-05-22
 - API: usage-based — https://ai.google.dev/pricing — verified 2026-05-22
 
-## Windsurf
+## Windsurf (now Devin)
 
-- Free: $0 — https://windsurf.com/pricing — verified 2026-05-22
-- Pro: $20/user/month — https://windsurf.com/pricing — verified 2026-05-22
-- Max: $200/month — https://windsurf.com/pricing — verified 2026-05-22
-- Team: $40/user/month — https://windsurf.com/pricing — verified 2026-05-22
-- Enterprise: custom — https://windsurf.com/pricing — verified 2026-05-22
+- Free: $0 — https://devin.ai/pricing — verified 2026-12-23
+- Pro: $20/user/month — https://devin.ai/pricing — verified 2026-12-23
+- Max: $200/month — https://devin.ai/pricing — verified 2026-12-23
+- Team: now $80/month plus usage, so the engine makes no claim — https://devin.ai/pricing — verified 2026-12-23
+- Enterprise: custom — https://devin.ai/pricing — verified 2026-12-23
 
 ---
 
@@ -91,7 +93,6 @@ Enterprise and API tiers assume sales-negotiated or metered billing; we do not i
 | **Colliding ~$20/mo tiers** | Cursor Pro, Claude Pro, ChatGPT Plus, Gemini Pro — cross-tool switches are use-case heuristics, not “pick cheapest $20.” |
 | **Annual vs monthly** | Engine uses **monthly list** prices only; annual prepay (e.g. Claude Pro $17/mo annual) is ignored. |
 | **GitHub Copilot usage transition** | From June 2026, Business/Enterprise move to pooled usage-based credits; **seat prices ($19/$39) unchanged** per [GitHub blog](https://github.blog/news-insights/company-news/github-copilot-is-moving-to-usage-based-billing/). |
-| **Windsurf plan names** | Vendor UI says “Teams” ($40/user); internal plan id remains `team`. |
 
 ---
 
@@ -104,17 +105,17 @@ Enterprise and API tiers assume sales-negotiated or metered billing; we do not i
 | Cursor | business | $40/seat | High | Overlap vs Copilot / seat rules |
 | Cursor | enterprise | custom | N/A | No catalog savings |
 | GitHub Copilot | individual | $10/seat | High | Baseline |
-| GitHub Copilot | business | $19/seat | High | vs Enterprise, vs Windsurf (coding) |
+| GitHub Copilot | business | $19/seat | High | vs Enterprise |
 | GitHub Copilot | enterprise | $39/seat | High | Downgrade to Business if `teamSize < 10` |
 | Claude | free | $0 | High | Baseline |
 | Claude | pro | $20/seat | High | Team seat opt, Max downgrade target |
 | Claude | max | $100/seat | High | Downgrade to Pro (writing/research) |
-| Claude | team | $25/seat, min 5 | High | Seat optimization vs Pro |
+| Claude | team | $25/seat, min 2 | High | Seat optimization vs Pro |
 | Claude | enterprise | custom | N/A | No catalog savings |
 | Claude | api | usage | N/A | Benchmarking only |
 | ChatGPT | free | $0 | High | Baseline |
 | ChatGPT | plus | $20/seat | High | Team → Plus for 1 user |
-| ChatGPT | team | $25/seat, min 2 | High | Seat opt; vs Claude Pro (research) |
+| ChatGPT | team | $25/seat | High | Seat opt; vs Claude Pro (research) |
 | ChatGPT | enterprise | custom | N/A | No catalog savings |
 | ChatGPT | api | usage | N/A | Benchmarking only |
 | Anthropic API | api | usage | N/A | Benchmarking only |

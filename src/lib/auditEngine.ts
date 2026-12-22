@@ -15,7 +15,6 @@ import type {
 
 /** Threshold for Credex high-savings CTA — used across engine, UI, and metadata */
 export const HIGH_SAVINGS_THRESHOLD_MONTHLY = 500;
-export const HONEST_PATH_MAX_MONTHLY = 100;
 
 function buildRecommendation(
   entry: ToolEntry,
@@ -101,7 +100,7 @@ function analyzeToolEntry(
         `Switch to Claude Pro for ${teamSize} seat(s)`,
         "optimize-seats",
         billed - proCost,
-        `Claude Team requires 5 seats ($${teamCost}/mo at list). Your team of ${teamSize} fits Pro at $20/seat ($${proCost}/mo) — save $${billed - proCost}/mo.${billedNote}`
+        `Claude Team requires ${getMinSeats("claude", "team")} seats ($${teamCost}/mo at list). Your team of ${teamSize} fits Pro at $20/seat ($${proCost}/mo) — save $${billed - proCost}/mo.${billedNote}`
       );
     }
   }
@@ -115,7 +114,7 @@ function analyzeToolEntry(
         "Switch to ChatGPT Plus",
         "optimize-seats",
         billed - plusCost,
-        `ChatGPT Team ($${teamCost}/mo, 2-seat minimum) is overkill for 1 user. Plus is $${plusCost}/mo — save $${billed - plusCost}/mo.${billedNote}`
+        `ChatGPT Team ($${teamCost}/mo at list) is more than 1 user needs. Plus is $${plusCost}/mo — save $${billed - plusCost}/mo.${billedNote}`
       );
     }
   }
@@ -204,28 +203,6 @@ function analyzeToolEntry(
   }
 
   // STEP 3 — Cross-tool alternatives (use-case based)
-  if (useCase === "coding") {
-    if (
-      entry.tool === "github-copilot" &&
-      entry.plan === "business" &&
-      seats >= 5
-    ) {
-      const current = currentSpend;
-      const windsurfCost =
-        calculateCurrentCost("windsurf", "pro", seats) ?? 20 * seats;
-      if (current > windsurfCost) {
-        return buildRecommendation(
-          entry,
-          "Evaluate Windsurf Pro for coding",
-          "switch-tool",
-          current - windsurfCost,
-          `Copilot Business ($${current}/mo) vs Windsurf Pro ($20/seat = $${windsurfCost}/mo) for pure coding — potential $${current - windsurfCost}/mo savings.`,
-          "Windsurf"
-        );
-      }
-    }
-  }
-
   if (useCase === "research" && entry.tool === "chatgpt" && entry.plan === "team") {
     const teamCost = calculateCurrentCost("chatgpt", "team", seats) ?? 50;
     const claudePro = calculateCurrentCost("claude", "pro", seats) ?? 20;
@@ -388,28 +365,4 @@ export function runAudit(
     totalAnnualSavings: totalMonthlySavings * 12,
     isHighSavings: totalMonthlySavings > HIGH_SAVINGS_THRESHOLD_MONTHLY,
   };
-}
-
-export function generateAuditSummaryPrompt(
-  result: Omit<AuditResult, "aiSummary" | "summarySource" | "id" | "createdAt">,
-  input: AuditInput
-): string {
-  const top = [...result.recommendations]
-    .filter((r) => r.savings > 0)
-    .sort((a, b) => b.savings - a.savings)
-    .slice(0, 2);
-
-  const topText =
-    top.length > 0
-      ? top.map((r) => `${r.toolName}: ${r.recommendedAction} ($${r.savings}/mo)`).join("; ")
-      : "stack appears well-optimized";
-
-  const credexNote = result.isHighSavings
-    ? " Mention Credex discounted infrastructure credits as an option to capture additional savings."
-    : "";
-
-  return `Write a ~100-word paragraph for a startup ${input.useCase} team of ${input.teamSize}.
-Total potential savings: $${result.totalMonthlySavings}/month ($${result.totalAnnualSavings}/year).
-Top recommendations: ${topText}.
-Tone: direct, CFO-style, no bullets, no hype.${credexNote}`;
 }

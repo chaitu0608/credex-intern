@@ -24,14 +24,14 @@ export const PRICING: Record<AITool, Record<string, PricingEntry>> = {
     free: { price: 0, pricePerSeat: false },
     pro: { price: 20, pricePerSeat: true },
     max: { price: 100, pricePerSeat: true },
-    team: { price: 25, pricePerSeat: true, minSeats: 5 },
+    team: { price: 25, pricePerSeat: true, minSeats: 2 },
     enterprise: { price: null, pricePerSeat: true },
     api: { price: null, pricePerSeat: false },
   },
   chatgpt: {
     free: { price: 0, pricePerSeat: false },
     plus: { price: 20, pricePerSeat: true },
-    team: { price: 25, pricePerSeat: true, minSeats: 2 },
+    team: { price: 25, pricePerSeat: true },
     enterprise: { price: null, pricePerSeat: true },
     api: { price: null, pricePerSeat: false },
   },
@@ -51,13 +51,31 @@ export const PRICING: Record<AITool, Record<string, PricingEntry>> = {
     free: { price: 0, pricePerSeat: false },
     pro: { price: 20, pricePerSeat: true },
     max: { price: 200, pricePerSeat: false },
-    team: { price: 40, pricePerSeat: true },
+    team: { price: null, pricePerSeat: false }, // $80 base plus usage since the Devin merge
     enterprise: { price: null, pricePerSeat: true },
   },
 };
 
 /** Last full pricing verification — mirrors PRICING_DATA.md */
-export const PRICING_VERIFIED_AT = "2026-05-22";
+export const PRICING_VERIFIED_AT = "2026-12-23";
+
+/** Vendors whose US price page could not be read on that date. */
+export const PRICING_LAST_VERIFIED: Partial<Record<AITool, string>> = {
+  cursor: "2026-05-22",
+  gemini: "2026-05-22",
+};
+
+/** How each tool shows up on invoices and card statements */
+export const TOOL_ALIASES: [AITool, RegExp][] = [
+  ["anthropic-api", /anthropic api|claude api/i],
+  ["openai-api", /openai api|openai.*(usage|credits)/i],
+  ["github-copilot", /(github )?copilot/i],
+  ["cursor", /cursor|anysphere/i],
+  ["chatgpt", /chat ?gpt|openai/i],
+  ["claude", /claude|anthropic/i],
+  ["gemini", /gemini|google ai/i],
+  ["windsurf", /windsurf|devin|codeium/i],
+];
 
 export const PRICING_SOURCES: Record<
   AITool,
@@ -70,11 +88,11 @@ export const PRICING_SOURCES: Record<
   },
   claude: {
     label: "Anthropic pricing",
-    url: "https://www.anthropic.com/pricing",
+    url: "https://claude.com/pricing",
   },
   chatgpt: {
     label: "ChatGPT pricing",
-    url: "https://openai.com/chatgpt/pricing",
+    url: "https://help.openai.com/en/articles/8792828-what-is-chatgpt-business",
   },
   "anthropic-api": {
     label: "Anthropic API pricing",
@@ -89,8 +107,8 @@ export const PRICING_SOURCES: Record<
     url: "https://ai.google.dev/pricing",
   },
   windsurf: {
-    label: "Windsurf pricing",
-    url: "https://windsurf.com/pricing",
+    label: "Devin (formerly Windsurf) pricing",
+    url: "https://devin.ai/pricing",
   },
 };
 

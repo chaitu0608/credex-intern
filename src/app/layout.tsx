@@ -21,9 +21,9 @@ import {
   buildTwitterCard,
 } from "@/lib/og-metadata";
 
-const defaultTitle = "SpendSense by Credex — Free AI Tool Spend Audit";
+const defaultTitle = "SpendSense: find the waste in your AI bill";
 const defaultDescription =
-  "See where you're overspending on AI tools. Free audit in under 3 minutes.";
+  "Bring a usage export or an invoice. Get a ranked plan to cut your AI bill, with prompts to make each fix.";
 
 export const metadata: Metadata = {
   ...baseMetadata(),
@@ -31,8 +31,7 @@ export const metadata: Metadata = {
     default: defaultTitle,
     template: "%s | SpendSense by Credex",
   },
-  description:
-    "Instant audit of your AI tool stack. Find overspend on Cursor, Claude, ChatGPT, Copilot, and more — with defensible savings math.",
+  description: defaultDescription,
   openGraph: buildOpenGraph({
     title: defaultTitle,
     description: defaultDescription,
@@ -50,7 +49,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${dmSans.variable} ${outfit.variable} min-h-screen overflow-x-hidden font-sans antialiased`}
+        className={`${dmSans.variable} ${outfit.variable} min-h-screen font-sans antialiased`}
       >
         <ThemeProvider>
           {children}

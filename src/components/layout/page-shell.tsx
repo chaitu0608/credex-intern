@@ -1,5 +1,3 @@
-import { AuroraBackground } from "@/components/ui/aurora-background";
-import { GridBackground } from "@/components/ui/grid-background";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
@@ -23,9 +21,7 @@ export function PageShell({
   maxWidth = "lg",
 }: PageShellProps) {
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
-      <AuroraBackground />
-      <GridBackground />
+    <div className="relative min-h-screen">
       <SiteHeader backHref={headerBackHref} backLabel={headerBackLabel} />
       <main
         className={`relative mx-auto min-w-0 ${widthClass[maxWidth]} px-4 pb-16 pt-4 sm:px-6 sm:pt-8`}

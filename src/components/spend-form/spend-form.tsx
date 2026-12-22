@@ -20,11 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { BillImport } from "@/components/spend-form/bill-import";
 import { EmptyStack } from "@/components/spend-form/empty-stack";
 import { StackCard } from "@/components/spend-form/stack-card";
 import { ToolCard } from "@/components/spend-form/tool-card";
 import { ALL_TOOLS } from "@/lib/tool-meta";
 import { PLAN_OPTIONS } from "@/lib/pricing";
+import type { Usage } from "@/lib/usage";
 import type { AITool, AuditInput, ToolEntry, UseCase } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +48,7 @@ type StoredDraft = {
   rows?: Partial<ToolEntry>[];
   teamSize?: number;
   useCase?: UseCase;
+  usage?: Usage | null;
 };
 
 interface SpendFormProps {
@@ -55,6 +58,7 @@ interface SpendFormProps {
 
 export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
   const [stack, setStack] = useState<ToolEntry[]>([]);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [teamSize, setTeamSize] = useState(5);
   const [useCase, setUseCase] = useState<UseCase>("coding");
   const [website, setWebsite] = useState("");
@@ -80,6 +84,7 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
           }));
         if (migrated.length) setStack(migrated);
       }
+      if (parsed.usage?.lines?.length) setUsage(parsed.usage);
       if (parsed.teamSize) setTeamSize(parsed.teamSize);
       if (parsed.useCase) setUseCase(parsed.useCase);
       }
@@ -94,12 +99,12 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
     if (!hydrated) return;
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ stack, teamSize, useCase })
+      JSON.stringify({ stack, usage, teamSize, useCase })
     );
     setDraftVisible(true);
     const t = setTimeout(() => setDraftVisible(false), 2000);
     return () => clearTimeout(t);
-  }, [stack, teamSize, useCase]);
+  }, [hydrated, stack, usage, teamSize, useCase]);
 
   const isInStack = useCallback(
     (tool: AITool) => stack.some((e) => e.tool === tool),
@@ -175,7 +180,7 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
   };
 
   const isValid =
-    stack.length > 0 &&
+    (stack.length > 0 || usage !== null) &&
     stack.every(
       (e) => e.plan && e.monthlySpend >= 0 && e.seats >= 1
     ) &&
@@ -184,7 +189,7 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValid) return;
-    onSubmit({ tools: stack, teamSize, useCase, website });
+    onSubmit({ tools: stack, teamSize, useCase, website, ...(usage && { usage }) });
   };
 
   const labelClass =
@@ -192,23 +197,31 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <div className="flex items-center justify-end">
-        {draftVisible && (
-          <Badge variant="outline" className="font-mono text-xs">
-            Draft saved
-          </Badge>
-        )}
-      </div>
+      <BillImport
+        usage={usage}
+        onUsage={setUsage}
+        onTools={(tools, size) => {
+          setStack((prev) => [
+            ...prev.filter((e) => !tools.some((t) => t.tool === e.tool)),
+            ...tools,
+          ]);
+          if (size) setTeamSize(size);
+        }}
+      />
+
+      <Separator />
 
       <section>
         <div className="mb-4">
-          <h3 className="text-sm font-semibold text-foreground">Add your tools</h3>
+          <h3 id="tools" className="scroll-mt-20 text-sm font-semibold text-foreground">
+            Subscriptions and seats
+          </h3>
           <p className="mt-1 text-xs text-muted-foreground">
             <span className="hidden [@media(hover:hover)]:inline">
-              Click to add, or drag a card into your stack below
+              Optional if you added usage above. Click a tool, or drag it into your stack
             </span>
             <span className="[@media(hover:hover)]:hidden">
-              Tap a tool to add it to your stack below
+              Optional if you added usage above. Tap a tool to add it
             </span>
           </p>
         </div>
@@ -268,7 +281,7 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
         <CardHeader>
           <CardTitle className="text-sm font-semibold">Team context</CardTitle>
           <CardDescription>
-            Used to right-size plan recommendations
+            Used to match plans to your team
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -318,13 +331,19 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
         aria-hidden
       />
 
+      {draftVisible && (
+        <Badge variant="outline" className="text-xs">
+          Draft saved on this device
+        </Badge>
+      )}
+
       <Button
         type="submit"
         size="lg"
         disabled={!isValid || isLoading}
         className="h-14 w-full rounded-md bg-foreground text-base font-semibold text-background hover:bg-foreground/90"
       >
-        {isLoading ? "Running audit…" : "Run my audit →"}
+        {isLoading ? "Checking every line…" : "Run my audit"}
       </Button>
     </form>
   );

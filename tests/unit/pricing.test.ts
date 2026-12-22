@@ -29,12 +29,12 @@ describe("pricing", () => {
     expect(PRICING.gemini.ultra.price).toBe(199.99);
   });
 
-  it("claude team has min 5 seats", () => {
-    expect(PRICING.claude.team.minSeats).toBe(5);
+  it("claude team has min 2 seats", () => {
+    expect(PRICING.claude.team.minSeats).toBe(2);
   });
 
-  it("chatgpt team has min 2 seats", () => {
-    expect(PRICING.chatgpt.team.minSeats).toBe(2);
+  it("chatgpt team can start with 1 seat", () => {
+    expect(PRICING.chatgpt.team.minSeats).toBeUndefined();
   });
 
   it("PRICING_SOURCES has official URL for every tool", () => {

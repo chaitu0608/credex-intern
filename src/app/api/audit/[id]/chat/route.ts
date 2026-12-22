@@ -1,23 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buildAuditChatSystemPrompt } from "@/lib/audit-chat-context";
-import { callOpenAI, type OpenAIChatMessage } from "@/lib/openai-client";
+import { answerWhatIf } from "@/lib/agent";
+import { getClientIp } from "@/lib/client-ip";
 import { checkRateLimit, getAudit } from "@/lib/supabase";
 
 const UNAVAILABLE_REPLY =
-  "I can't reach the assistant right now. Your audit numbers above are still valid.";
+  "The assistant is unavailable right now. The plan on this page doesn't depend on it, so every number still stands.";
 
 const MAX_HISTORY = 12;
 const MAX_CONTENT_LENGTH = 2000;
 
 type ClientMessage = { role: "user" | "assistant"; content: string };
 
-function getClientIp(request: NextRequest): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown"
-  );
-}
+export const maxDuration = 60;
 
 function isValidMessages(body: unknown): body is { messages: ClientMessage[] } {
   if (!body || typeof body !== "object") return false;
@@ -41,7 +35,7 @@ export async function POST(
 ) {
   try {
     const ip = getClientIp(request);
-    const allowed = await checkRateLimit(ip);
+    const allowed = await checkRateLimit(`chat:${ip}`);
     if (!allowed) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
@@ -61,25 +55,8 @@ export async function POST(
       return NextResponse.json({ error: "Invalid messages" }, { status: 400 });
     }
 
-    const apiKey = process.env.OPENAI_API_KEY?.trim();
-    if (!apiKey) {
-      return NextResponse.json({ reply: UNAVAILABLE_REPLY });
-    }
-
-    const systemPrompt = buildAuditChatSystemPrompt(audit);
-    const openaiMessages: OpenAIChatMessage[] = [
-      { role: "system", content: systemPrompt },
-      ...body.messages.map((m) => ({
-        role: m.role as "user" | "assistant",
-        content: m.content.trim(),
-      })),
-    ];
-
-    const reply = await callOpenAI(apiKey, openaiMessages, { maxTokens: 300 });
-
-    return NextResponse.json({
-      reply: reply ?? UNAVAILABLE_REPLY,
-    });
+    const answer = await answerWhatIf(audit, body.messages);
+    return NextResponse.json(answer ?? { reply: UNAVAILABLE_REPLY });
   } catch (error) {
     console.error("POST /api/audit/[id]/chat error:", error);
     return NextResponse.json({ reply: UNAVAILABLE_REPLY });

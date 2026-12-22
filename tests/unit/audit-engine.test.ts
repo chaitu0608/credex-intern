@@ -63,10 +63,10 @@ describe("runAudit", () => {
     ).toBe(true);
   });
 
-  it("recommends Claude Team to Pro downgrade for small teams", () => {
+  it("recommends Claude Team to Pro for a team below the minimum", () => {
     const result = runAudit(
       baseInput({
-        teamSize: 2,
+        teamSize: 1,
         useCase: "writing",
         tools: [
           {
@@ -103,27 +103,15 @@ describe("runAudit", () => {
     expect(cursor?.savings).toBe(20);
   });
 
-  it("suggests Windsurf alternative for large Copilot Business coding teams", () => {
+  it("does not suggest swapping Copilot Business for a dearer tool", () => {
     const result = runAudit(
       baseInput({
         teamSize: 10,
-        useCase: "coding",
-        tools: [
-          {
-            tool: "github-copilot",
-            plan: "business",
-            monthlySpend: 220,
-            seats: 10,
-          },
-        ],
+        tools: [{ tool: "github-copilot", plan: "business", monthlySpend: 220, seats: 10 }],
       })
     );
-    const copilot = result.recommendations.find(
-      (r) => r.tool === "github-copilot"
-    );
-    expect(copilot?.recommendationType).toBe("switch-tool");
-    expect(copilot?.alternativeTool).toBe("Windsurf");
-    expect(copilot?.savings).toBeGreaterThan(0);
+    expect(result.recommendations[0].alternativeTool).toBeUndefined();
+    expect(result.totalMonthlySavings).toBe(0);
   });
 
   it("detects duplicate writing assistants in mixed stacks", () => {
@@ -423,17 +411,17 @@ describe("runAudit", () => {
   });
 
   it("bases savings on reported spend when it is below list price", () => {
-    // Claude Team lists at $125 (5-seat minimum); this team reports paying $50.
+    // Claude Team lists at $50 (2-seat minimum); this person reports paying $30.
     const result = runAudit(
       baseInput({
-        teamSize: 2,
-        tools: [{ tool: "claude", plan: "team", monthlySpend: 50, seats: 2 }],
+        teamSize: 1,
+        tools: [{ tool: "claude", plan: "team", monthlySpend: 30, seats: 1 }],
       })
     );
     const [claude] = result.recommendations;
-    expect(claude.savings).toBe(10); // $50 paid - $40 for two Pro seats
+    expect(claude.savings).toBe(10); // $30 paid - $20 for one Pro seat
     expect(claude.reason).toContain("save $10/mo");
-    expect(claude.reason).toContain("$50/mo you report paying");
+    expect(claude.reason).toContain("$30/mo you report paying");
   });
 
   it("does not recommend a plan change that costs more than the current bill", () => {

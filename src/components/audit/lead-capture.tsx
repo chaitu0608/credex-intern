@@ -15,19 +15,15 @@ import { Label } from "@/components/ui/label";
 
 interface LeadCaptureProps {
   auditId: string;
-  isHighSavings: boolean;
-  /** <$100/mo and not high-savings — honest path per spec */
-  isHonestPath?: boolean;
-  totalMonthlySavings: number;
+  /** False when no email provider is configured, so we never promise an email */
+  canEmail: boolean;
 }
 
 type State = "idle" | "submitting" | "success" | "error";
 
 export default function LeadCapture({
   auditId,
-  isHighSavings,
-  isHonestPath = false,
-  totalMonthlySavings,
+  canEmail,
 }: LeadCaptureProps) {
   const [state, setState] = useState<State>("idle");
   const [email, setEmail] = useState("");
@@ -38,13 +34,7 @@ export default function LeadCapture({
   const [error, setError] = useState("");
   const [emailSent, setEmailSent] = useState(true);
 
-  const heading = isHighSavings
-    ? `Save your $${totalMonthlySavings.toLocaleString()}/mo audit`
-    : isHonestPath
-      ? "Notify me when new optimizations apply"
-      : totalMonthlySavings > 0
-        ? "Email me this report"
-        : "Save your audit report";
+  const heading = canEmail ? "Email me this report" : "Want a hand with this?";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,12 +81,12 @@ export default function LeadCapture({
         <CardContent className="flex flex-col items-center py-10 text-center">
           <span className="mb-4 inline-flex h-2 w-2 rounded-full bg-accent" />
           <p className="font-semibold text-foreground">
-            {emailSent ? "Report sent to your email" : "Report saved"}
+            {emailSent ? "Report sent to your email" : "Got it, we have your email"}
           </p>
           <p className="mt-2 font-mono text-xs text-muted-foreground">
             {emailSent
               ? "Check your inbox for the shareable link."
-              : "Use the share section below to copy your audit link."}
+              : "Copy the link above to keep this report."}
           </p>
         </CardContent>
       </Card>
@@ -113,11 +103,9 @@ export default function LeadCapture({
           <div>
             <CardTitle className="text-base font-semibold">{heading}</CardTitle>
             <CardDescription className="mt-1">
-              {isHighSavings
-                ? "Credex can help capture additional savings via discounted credits."
-                : isHonestPath
-                  ? "We'll email you when pricing changes or new stack optimizations match your tools."
-                  : "No spam — we only email your audit link."}
+              {canEmail
+                ? "We only use your address to send you this report."
+                : "Leave your email and we'll follow up about this report."}
             </CardDescription>
           </div>
         </div>
@@ -190,7 +178,7 @@ export default function LeadCapture({
             disabled={state === "submitting"}
             className="h-12 w-full rounded-md bg-foreground text-background hover:bg-foreground/90"
           >
-            {state === "submitting" ? "Sending…" : "Save report"}
+            {state === "submitting" ? "Sending…" : canEmail ? "Email it to me" : "Send"}
           </Button>
         </form>
       </CardContent>

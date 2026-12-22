@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { ToolLogo } from "@/components/ui/tool-logo";
 import {
+  PRICING_LAST_VERIFIED,
   PRICING_SOURCES,
   PRICING_VERIFIED_AT,
   TOOL_NAMES,
@@ -39,8 +40,7 @@ export default function AuditPricingSources({
                 How we calculated this
               </h2>
               <p className="text-sm text-muted-foreground">
-                Rule-based audit using list prices from official vendor pages —
-                no LLM math.
+                List prices from vendor pages. No model does the maths.
               </p>
             </div>
             <span className="mt-1 shrink-0 font-mono text-xs text-muted-foreground group-open:hidden">
@@ -87,7 +87,12 @@ export default function AuditPricingSources({
           </ul>
 
           <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-            Verified {PRICING_VERIFIED_AT}. Full price table in{" "}
+            Seat prices checked {PRICING_VERIFIED_AT}
+            {uniqueTools
+              .filter((t) => PRICING_LAST_VERIFIED[t.tool])
+              .map((t) => `, except ${TOOL_NAMES[t.tool]} (${PRICING_LAST_VERIFIED[t.tool]})`)
+              .join("")}
+            . Model prices are live from Vercel AI Gateway. Full table in{" "}
             <Link
               href={PRICING_DATA_REPO_PATH}
               target="_blank"

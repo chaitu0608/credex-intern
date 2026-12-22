@@ -15,7 +15,6 @@ export default async function Image({ params }: Props) {
 
   const monthly = audit?.totalMonthlySavings ?? 0;
   const annual = audit?.totalAnnualSavings ?? 0;
-  const toolCount = audit?.input.tools.length ?? 0;
   const isOptimal = monthly === 0;
 
   return new ImageResponse(
@@ -73,7 +72,7 @@ export default async function Image({ params }: Props) {
               fontFamily: "monospace",
             }}
           >
-            {isOptimal ? "Stack optimized" : "Potential savings"}
+            {isOptimal ? "AI bill checked" : "Safe to save now"}
           </div>
           <div
             style={{
@@ -98,7 +97,7 @@ export default async function Image({ params }: Props) {
           </div>
           {!isOptimal && (
             <div style={{ fontSize: 36, color: "#a3a3a3" }}>
-              ${annual.toLocaleString()}/year across {toolCount} AI tools
+              ${annual.toLocaleString()}/year, with a plan to get there
             </div>
           )}
         </div>
@@ -114,7 +113,7 @@ export default async function Image({ params }: Props) {
           }}
         >
           <span>SpendSense by Credex</span>
-          <span>Free 3-minute audit</span>
+          <span>Find the waste in your AI bill</span>
         </div>
       </div>
     ),

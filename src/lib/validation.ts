@@ -1,5 +1,6 @@
 import { PLAN_OPTIONS, PRICING } from "@/lib/pricing";
 import { ALL_TOOLS } from "@/lib/tool-meta";
+import { MAX_LINES, type Usage } from "@/lib/usage";
 import type { AITool, AuditInput, LeadCapture, UseCase } from "@/types";
 
 export const USE_CASES: UseCase[] = [
@@ -23,8 +24,13 @@ export function validateAuditInput(input: unknown): ValidationResult {
   }
   const body = input as Partial<AuditInput>;
 
-  if (!Array.isArray(body.tools) || body.tools.length === 0) {
-    return { ok: false, error: "At least one tool is required" };
+  if (!Array.isArray(body.tools) || (body.tools.length === 0 && !body.usage)) {
+    return { ok: false, error: "Add a usage export or at least one tool" };
+  }
+
+  if (body.usage !== undefined) {
+    const error = usageError(body.usage);
+    if (error) return { ok: false, error };
   }
 
   if (typeof body.teamSize !== "number" || body.teamSize < 1) {
@@ -76,12 +82,61 @@ export function validateAuditInput(input: unknown): ValidationResult {
   return { ok: true };
 }
 
+const isAmount = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0;
+
+function usageError(usage: Partial<Usage>): string | null {
+  if (!usage || typeof usage !== "object" || !Array.isArray(usage.lines)) {
+    return "Invalid usage";
+  }
+  if (usage.lines.length < 1 || usage.lines.length > MAX_LINES) {
+    return `Usage must have 1 to ${MAX_LINES} models`;
+  }
+  if (!isAmount(usage.days) || usage.days < 1 || usage.days > 731) {
+    return "Days covered must be between 1 and 731";
+  }
+  if (usage.billing !== "api" && usage.billing !== "subscription") {
+    return "Invalid billing type";
+  }
+  if (usage.billing === "subscription" && !isAmount(usage.planCost)) {
+    return "Enter what the subscription costs per month";
+  }
+  const ok = usage.lines.every(
+    (l) =>
+      l &&
+      typeof l.model === "string" &&
+      l.model.length > 0 &&
+      l.model.length <= 100 &&
+      typeof l.workload === "string" &&
+      l.workload.length <= 200 &&
+      [l.input, l.cacheRead, l.cacheWrite, l.output].every(isAmount) &&
+      (l.cost === null || isAmount(l.cost))
+  );
+  return ok ? null : "Invalid usage line";
+}
+
 /** Strip honeypot and other non-persisted fields before engine + DB. */
 export function toPersistedAuditInput(input: AuditInput): AuditInput {
   return {
     tools: input.tools,
     teamSize: input.teamSize,
     useCase: input.useCase,
+    ...(input.usage && {
+      usage: {
+        days: input.usage.days,
+        billing: input.usage.billing,
+        ...(input.usage.billing === "subscription" && { planCost: input.usage.planCost }),
+        lines: input.usage.lines.map((l) => ({
+          model: l.model,
+          input: l.input,
+          cacheRead: l.cacheRead,
+          cacheWrite: l.cacheWrite,
+          output: l.output,
+          cost: l.cost,
+          workload: l.workload.trim(),
+        })),
+      },
+    }),
   };
 }
 

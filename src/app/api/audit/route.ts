@@ -1,7 +1,8 @@
 import { nanoid } from "nanoid";
 import { NextRequest, NextResponse } from "next/server";
-import { generateAISummary } from "@/lib/ai-summary";
-import { runAudit } from "@/lib/auditEngine";
+import { auditUsage, summarize } from "@/lib/agent";
+import { HIGH_SAVINGS_THRESHOLD_MONTHLY, runAudit } from "@/lib/auditEngine";
+import { getClientIp } from "@/lib/client-ip";
 import { checkRateLimit, saveAudit } from "@/lib/supabase";
 import {
   isHoneypotTriggered,
@@ -10,13 +11,7 @@ import {
 } from "@/lib/validation";
 import type { AuditInput, AuditResult } from "@/types";
 
-function getClientIp(request: NextRequest): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown"
-  );
-}
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -44,8 +39,36 @@ export async function POST(request: NextRequest) {
     }
 
     const persisted = toPersistedAuditInput(body);
-    const auditData = runAudit(persisted);
-    const { summary, source } = await generateAISummary(auditData, persisted);
+    const seats = runAudit(persisted);
+    if (persisted.usage) {
+      try {
+        persisted.tokenPlan = await auditUsage(persisted.usage);
+      } catch (error) {
+        console.error("Live prices unavailable:", error);
+        return NextResponse.json(
+          { error: "Couldn't load today's model prices. Try again in a minute." },
+          { status: 503 }
+        );
+      }
+    }
+
+    // The headline only counts what looks safe today. Dropping or switching a
+    // tool needs the team's agreement, so it is listed but not counted.
+    const plan = persisted.tokenPlan;
+    const safeSeats = seats.recommendations
+      .filter((r) => r.recommendationType !== "switch-tool")
+      .reduce((sum, r) => sum + r.savings, 0);
+    const monthly =
+      Math.round(
+        (safeSeats + (plan?.confirmed ?? 0) + (plan?.subscription?.savings ?? 0)) * 100
+      ) / 100;
+    const auditData = {
+      ...seats,
+      totalMonthlySavings: monthly,
+      totalAnnualSavings: Math.round(monthly * 12),
+      isHighSavings: monthly > HIGH_SAVINGS_THRESHOLD_MONTHLY,
+    };
+    const { summary, source } = await summarize(auditData);
 
     const audit: AuditResult = {
       ...auditData,

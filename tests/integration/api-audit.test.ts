@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/audit/route";
 
@@ -31,6 +31,43 @@ describe("POST /api/audit (INT-001)", () => {
   it("returns 400 on invalid input", async () => {
     const res = await POST(
       makeRequest({ tools: [], teamSize: 0, useCase: "bogus" })
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("audits a usage export with no subscriptions, ignoring a forged plan", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        data: [
+          { id: "anthropic/claude-opus-4.8", name: "Claude Opus 4.8", type: "language", released: 1_780_000_000, pricing: { input: "0.000005", output: "0.000025" } },
+          { id: "anthropic/claude-opus-5.6", name: "Claude Opus 5.6", type: "language", released: 1_797_000_000, pricing: { input: "0.000004", output: "0.00002" } },
+        ],
+      })
+    );
+    const res = await POST(
+      makeRequest({
+        tools: [],
+        teamSize: 1,
+        useCase: "coding",
+        tokenPlan: { confirmed: 1e6 },
+        usage: {
+          days: 30.4,
+          billing: "api",
+          lines: [{ model: "claude-opus-4-8", input: 100e6, cacheRead: 0, cacheWrite: 0, output: 10e6, cost: null, workload: "" }],
+        },
+      })
+    );
+    vi.unstubAllGlobals();
+    expect(res.status).toBe(200);
+    expect((await res.json()).totalMonthlySavings).toBe(150);
+  });
+
+  it("returns 400 for bad usage numbers", async () => {
+    const res = await POST(
+      makeRequest({
+        tools: [], teamSize: 1, useCase: "coding",
+        usage: { days: 30, billing: "api", lines: [{ model: "x", input: -1, cacheRead: 0, cacheWrite: 0, output: 0, cost: null, workload: "" }] },
+      })
     );
     expect(res.status).toBe(400);
   });

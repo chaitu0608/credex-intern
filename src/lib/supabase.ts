@@ -50,8 +50,9 @@ export function getSupabaseAdmin(): SupabaseClient | null {
   return supabaseAdminMemo;
 }
 
-/** Dev fallback when Supabase is not configured */
-const memoryAudits = new Map<string, AuditResult>();
+/** Dev fallback when Supabase is not configured. Global, since dev bundles each route separately. */
+const store = globalThis as { memoryAudits?: Map<string, AuditResult> };
+const memoryAudits = (store.memoryAudits ??= new Map<string, AuditResult>());
 
 type AuditRow = {
   id: string;
