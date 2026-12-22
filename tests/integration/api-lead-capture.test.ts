@@ -36,7 +36,7 @@ describe("POST /api/leads (INT-002)", () => {
   beforeEach(() => {
     mockSend.mockReset();
     vi.stubEnv("RESEND_API_KEY", "re_test_key");
-    vi.stubEnv("EMAIL_FROM", "SpendSense <reports@example.com>");
+    vi.stubEnv("EMAIL_FROM", "Heldout <reports@example.com>");
   });
 
   afterEach(() => {

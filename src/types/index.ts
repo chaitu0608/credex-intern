@@ -41,7 +41,7 @@ export type RecommendationType =
   | "switch-tool"
   | "right-sized"
   | "optimize-seats"
-  | "use-credits";
+  | "review-usage";
 
 /** Per-tool audit recommendation */
 export interface ToolRecommendation {

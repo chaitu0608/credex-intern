@@ -13,7 +13,7 @@ import type {
   ToolRecommendation,
 } from "@/types";
 
-/** Threshold for Credex high-savings CTA — used across engine, UI, and metadata */
+/** Audits above this are flagged as high savings */
 export const HIGH_SAVINGS_THRESHOLD_MONTHLY = 500;
 
 function buildRecommendation(
@@ -219,16 +219,12 @@ function analyzeToolEntry(
   }
 
   if (isDirectApiTool(entry)) {
-    const credexHint =
-      currentSpend >= 500
-        ? " At this spend level, Credex discounted infrastructure credits may beat retail API rates — request a quote."
-        : "";
     return buildRecommendation(
       entry,
       "Benchmark API usage vs flat plans",
-      "use-credits",
+      "review-usage",
       0,
-      `Direct ${TOOL_NAMES[entry.tool]} billing ($${currentSpend}/mo reported) is usage-based — export the last 30 days of token usage and compare to any flat ${useCase} subscriptions before switching vendors.${credexHint}`
+      `Direct ${TOOL_NAMES[entry.tool]} billing ($${currentSpend}/mo reported) is usage-based — export the last 30 days of token usage and compare to any flat ${useCase} subscriptions before switching vendors.`
     );
   }
 
@@ -238,26 +234,9 @@ function analyzeToolEntry(
       return buildRecommendation(
         entry,
         "Evaluate API-direct pricing",
-        "use-credits",
+        "review-usage",
         0,
         `For intermittent ${useCase} work, flat ${TOOL_NAMES[entry.tool]} ${entry.plan} ($${flat}/mo list) may exceed pay-as-you-go API spend — benchmark last 30 days of token usage.`
-      );
-    }
-  }
-
-  // High spend — Credex credits path.
-  // We do NOT claim a fixed %. Credex quotes per stack; we surface this only
-  // when the user is paying close to list and the spend is large enough to
-  // justify a conversation.
-  if (currentSpend >= 200 && getPlanPrice(entry.tool, entry.plan) !== null) {
-    const estRetail = catalogCost ?? currentSpend;
-    if (currentSpend > estRetail * 0.9) {
-      return buildRecommendation(
-        entry,
-        "Ask Credex for a discounted credit quote",
-        "use-credits",
-        0,
-        `At ~$${currentSpend}/mo on list pricing (catalog ≈ $${estRetail}/mo), you are likely paying full retail. Credex sources discounted credits from companies that overforecast — savings vary by stack; book a quote to see the exact number.`
       );
     }
   }

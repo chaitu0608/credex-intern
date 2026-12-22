@@ -1,22 +1,24 @@
 import Link from "next/link";
-import { BrandLockup } from "@/components/ui/brand-lockup";
+import { SITE } from "@/lib/site";
+
+const LINKS = [
+  { label: "Connect an agent", href: "/agents" },
+  { label: "Check your AI bill", href: "/bill" },
+  { label: "Source code", href: SITE.repo },
+] as const;
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-background py-10">
-      <div className="mx-auto flex max-w-6xl min-w-0 flex-col items-center gap-3 px-4 sm:px-6">
-        <BrandLockup markSize="md" href="/" />
-        <p className="font-mono text-xs text-muted-foreground">
-          Free AI spend audit · Powered by{" "}
-          <Link
-            href="https://credex.rocks"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-foreground underline-offset-4 hover:underline"
-          >
-            Credex
-          </Link>
-        </p>
+    <footer className="border-t border-border">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-baseline justify-between gap-x-8 gap-y-4 px-4 py-8 text-sm text-muted-foreground sm:px-6">
+        <p>Credits are test credits for now. They have no cash value.</p>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+          {LINKS.map((link) => (
+            <Link key={link.href} href={link.href} className="hover:text-foreground">
+              {link.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </footer>
   );

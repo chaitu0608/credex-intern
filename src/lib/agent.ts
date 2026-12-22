@@ -36,7 +36,7 @@ import type { AITool, AuditResult, SummarySource, ToolEntry } from "@/types";
 const LANGUAGE_MODEL = process.env.AI_MODEL?.trim() || "anthropic/claude-haiku-5.5";
 const DECISION_MODEL = process.env.DECISION_MODEL?.trim() || "typesafe-ai/jev";
 
-const hasGateway = () =>
+export const hasGateway = () =>
   Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL);
 
 const logFailure = (what: string, e: unknown) =>
@@ -291,9 +291,6 @@ function templateSummary(draft: Draft): string {
   const later = needsChecking(plan, recommendations);
   if (later > 0) {
     parts.push(`Another ${usd(later)}/mo is possible once you have checked it.`);
-  }
-  if (draft.isHighSavings) {
-    parts.push("At this level, discounted credits from Credex are also worth a quote.");
   }
   return parts.join(" ");
 }

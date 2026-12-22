@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getAppUrl } from "@/lib/app-url";
+import { SITE } from "@/lib/site";
 
 const OG_SIZE = { width: 1200, height: 630 } as const;
 
@@ -30,13 +31,12 @@ export function buildOpenGraph(opts: {
   path: string;
   /** Route to opengraph-image.tsx, e.g. `/opengraph-image` */
   imagePath: string;
-  siteName?: string;
 }): NonNullable<Metadata["openGraph"]> {
   const url = new URL(opts.path, getAppUrl()).toString();
   const image = ogImageUrl(opts.imagePath);
 
   return {
-    siteName: opts.siteName ?? "SpendSense by Credex",
+    siteName: SITE.name,
     type: "website",
     title: opts.title,
     description: opts.description,

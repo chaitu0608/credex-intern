@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { ToolLogo } from "@/components/ui/tool-logo";
@@ -10,7 +11,7 @@ import {
 import type { ToolEntry } from "@/types";
 
 const PRICING_DATA_REPO_PATH =
-  "https://github.com/chaitu0608/credex-intern/blob/main/PRICING_DATA.md";
+  `${SITE.repo}/blob/main/docs/PRICING_DATA.md`;
 
 interface AuditPricingSourcesProps {
   tools: ToolEntry[];

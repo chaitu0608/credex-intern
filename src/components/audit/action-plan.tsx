@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,8 @@ export type PlanItem = {
   /** How sure, and who says so. Absent for plain price arithmetic. */
   confidence?: string;
   prompt?: string;
+  /** Where to let agents prove the change on real examples */
+  trialHref?: string;
 };
 
 function CopyPrompt({ prompt }: { prompt: string }) {
@@ -93,7 +96,7 @@ export function ActionPlan({ items, spend }: { items: PlanItem[]; spend: number 
                     id={item.id}
                     checked={picked.has(item.id)}
                     onChange={() => toggle(item.id)}
-                    className="mt-1 h-4 w-4 shrink-0 accent-[hsl(var(--accent))]"
+                    className="mt-1 h-4 w-4 shrink-0 accent-foreground"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -114,6 +117,11 @@ export function ActionPlan({ items, spend }: { items: PlanItem[]; spend: number 
                       {item.confidence && ` · ${item.confidence}`}
                     </p>
                     <p className="mt-2 text-sm leading-relaxed">{item.why}</p>
+                    {item.trialHref && (
+                      <Link href={item.trialHref} className="mt-3 inline-block text-sm font-medium underline underline-offset-4">
+                        Test it: let agents compete for this job
+                      </Link>
+                    )}
                     {item.prompt && <CopyPrompt prompt={item.prompt} />}
                   </div>
                 </li>

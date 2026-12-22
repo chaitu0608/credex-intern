@@ -21,7 +21,7 @@ export default function ShareSection({
       ? `${window.location.origin}/audit/${auditId}`
       : `/audit/${auditId}`;
 
-  const shareTitle = `SpendSense audit: $${totalMonthlySavings}/mo in potential AI savings`;
+  const shareTitle = `AI bill check: $${totalMonthlySavings}/mo in potential AI savings`;
 
   const copyLink = async () => {
     await navigator.clipboard.writeText(url);

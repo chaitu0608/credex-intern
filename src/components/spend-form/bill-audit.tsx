@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { LandingSections } from "@/components/landing/landing-sections";
-import { PageShell } from "@/components/layout/page-shell";
 import SpendForm from "@/components/spend-form/spend-form";
+import { useHydrated } from "@/lib/use-hydrated";
 import { isHoneypotResponseId } from "@/lib/validation";
 import type { AuditInput } from "@/types";
 
-export default function HomePage() {
+export function BillAudit() {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (input: AuditInput) => {
@@ -35,26 +35,12 @@ export default function HomePage() {
   };
 
   return (
-    <PageShell>
-      <section className="pb-10 pt-8 sm:pt-14">
-        <h1 className="font-display max-w-3xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
-          Find the waste in your AI bill. Leave with the fixes.
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Bring a usage export or an invoice. SpendSense checks every model and seat against
-          today&apos;s prices, then gives you a prompt your coding agent can run for each fix.
-        </p>
-      </section>
-
-      <section
-        id="audit-form"
-        aria-label="Your AI bill"
-        className="scroll-mt-20 rounded-xl border border-border bg-card p-4 sm:p-6"
-      >
-        <SpendForm onSubmit={handleSubmit} isLoading={isLoading} />
-      </section>
-
-      <LandingSections />
-    </PageShell>
+    <section
+      id="audit-form"
+      aria-label="Your AI bill"
+      className="mt-10 rounded-lg border border-border bg-card p-4 sm:p-6"
+    >
+      {hydrated ? <SpendForm onSubmit={handleSubmit} isLoading={isLoading} /> : <div className="h-96" />}
+    </section>
   );
 }

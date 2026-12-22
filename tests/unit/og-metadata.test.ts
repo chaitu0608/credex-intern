@@ -1,11 +1,11 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import { buildOpenGraph, ogImageUrl } from "@/lib/og-metadata";
 
 describe("og-metadata", () => {
   const original = process.env.NEXT_PUBLIC_APP_URL;
 
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://credex-intern.vercel.app";
+    process.env.NEXT_PUBLIC_APP_URL = "https://heldout.vercel.app";
   });
 
   afterEach(() => {
@@ -15,7 +15,7 @@ describe("og-metadata", () => {
 
   it("builds absolute OG image URL from app base", () => {
     expect(ogImageUrl("/opengraph-image")).toBe(
-      "https://credex-intern.vercel.app/opengraph-image"
+      "https://heldout.vercel.app/opengraph-image"
     );
   });
 
@@ -26,10 +26,10 @@ describe("og-metadata", () => {
       path: "/audit/abc123",
       imagePath: "/audit/abc123/opengraph-image",
     });
-    expect(og.url).toBe("https://credex-intern.vercel.app/audit/abc123");
+    expect(og.url).toBe("https://heldout.vercel.app/audit/abc123");
     const image = Array.isArray(og.images) ? og.images[0] : og.images;
     expect(image).toMatchObject({
-      url: "https://credex-intern.vercel.app/audit/abc123/opengraph-image",
+      url: "https://heldout.vercel.app/audit/abc123/opengraph-image",
       width: 1200,
       height: 630,
     });

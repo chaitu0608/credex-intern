@@ -10,7 +10,7 @@ function Pulse({ className }: { className?: string }) {
 
 export default function AuditLoading() {
   return (
-    <PageShell headerBackHref="/" headerBackLabel="← New audit" maxWidth="xl">
+    <PageShell>
       <div className="space-y-10 pb-8">
         <div className="space-y-4 border-b border-border pb-8">
           <Pulse className="h-3 w-40" />

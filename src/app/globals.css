@@ -4,48 +4,48 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 4%;
+    --background: 220 20% 98%;
+    --foreground: 225 25% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 4%;
+    --card-foreground: 225 25% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 4%;
-    --primary: 0 0% 4%;
+    --popover-foreground: 225 25% 10%;
+    --primary: 225 25% 10%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 4%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 40%;
-    --accent: 142 71% 45%;
-    --accent-foreground: 0 0% 100%;
+    --secondary: 220 16% 93%;
+    --secondary-foreground: 225 25% 10%;
+    --muted: 220 16% 94%;
+    --muted-foreground: 222 10% 38%;
+    --accent: 52 100% 62%;
+    --accent-foreground: 225 25% 10%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 0 0% 20%;
-    --radius: 0.5rem;
+    --border: 220 13% 86%;
+    --input: 220 13% 78%;
+    --ring: 225 25% 10%;
+    --radius: 0.25rem;
   }
 
   .dark {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 7%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 4%;
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 12%;
-    --muted-foreground: 0 0% 58%;
-    --accent: 142 71% 45%;
-    --accent-foreground: 0 0% 100%;
+    --background: 225 22% 8%;
+    --foreground: 220 20% 96%;
+    --card: 225 20% 11%;
+    --card-foreground: 220 20% 96%;
+    --popover: 225 20% 11%;
+    --popover-foreground: 220 20% 96%;
+    --primary: 220 20% 96%;
+    --primary-foreground: 225 22% 8%;
+    --secondary: 225 16% 17%;
+    --secondary-foreground: 220 20% 96%;
+    --muted: 225 16% 16%;
+    --muted-foreground: 220 10% 66%;
+    --accent: 52 100% 62%;
+    --accent-foreground: 225 25% 10%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14%;
-    --input: 0 0% 14%;
-    --ring: 0 0% 30%;
+    --border: 225 14% 22%;
+    --input: 225 14% 32%;
+    --ring: 220 20% 96%;
   }
 
   * {
@@ -61,7 +61,7 @@
   }
 
   @media print {
-    header[class*="SiteHeader"],
+    header.sticky,
     footer,
     [data-audit-chat],
     button {
@@ -72,9 +72,6 @@
       max-width: 100%;
     }
 
-    #audit-report .lg\\:sticky {
-      position: static;
-    }
   }
 }
 
@@ -88,15 +85,7 @@
   }
 
   .dark .text-savings {
-    color: hsl(var(--accent));
+    color: hsl(142 60% 60%);
   }
 
-  @keyframes marquee {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
-    }
-  }
 }

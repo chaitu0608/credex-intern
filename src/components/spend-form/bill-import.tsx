@@ -255,7 +255,7 @@ export function BillImport({ usage, onUsage, onTools }: BillImportProps) {
                     <input
                       type="radio"
                       name="billing"
-                      className="accent-[hsl(var(--accent))]"
+                      className="accent-foreground"
                       checked={usage.billing === b}
                       onChange={() => patch({ billing: b, planCost: b === "subscription" ? usage.planCost ?? 100 : undefined })}
                     />

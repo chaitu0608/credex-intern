@@ -201,7 +201,7 @@ describe("runAudit", () => {
       })
     );
     const api = result.recommendations.find((r) => r.tool === "anthropic-api");
-    expect(api?.recommendationType).toBe("use-credits");
+    expect(api?.recommendationType).toBe("review-usage");
     expect(api?.savings).toBe(0);
     expect(api?.reason).toMatch(/usage-based|token/i);
     expect(api?.reason).toMatch(/Anthropic API/i);
@@ -216,7 +216,7 @@ describe("runAudit", () => {
       })
     );
     const api = result.recommendations.find((r) => r.tool === "claude");
-    expect(api?.recommendationType).toBe("use-credits");
+    expect(api?.recommendationType).toBe("review-usage");
     expect(api?.savings).toBe(0);
     expect(api?.reason).toMatch(/Claude/i);
   });
@@ -243,7 +243,7 @@ describe("runAudit", () => {
       })
     );
     const api = result.recommendations.find((r) => r.tool === "gemini");
-    expect(api?.recommendationType).toBe("use-credits");
+    expect(api?.recommendationType).toBe("review-usage");
     expect(api?.savings).toBe(0);
     expect(api?.reason).toMatch(/Google Gemini/i);
   });
@@ -274,20 +274,6 @@ describe("runAudit", () => {
     const api = result.recommendations.find((r) => r.tool === "openai-api");
     expect(api?.savings).toBe(0);
     expect(api?.reason).toMatch(/token|usage-based/i);
-  });
-
-  it("mentions Credex credits on high-spend direct API usage", () => {
-    const result = runAudit(
-      baseInput({
-        teamSize: 10,
-        useCase: "data",
-        tools: [
-          { tool: "openai-api", plan: "api", monthlySpend: 600, seats: 1 },
-        ],
-      })
-    );
-    const api = result.recommendations.find((r) => r.tool === "openai-api");
-    expect(api?.reason).toMatch(/Credex/i);
   });
 
   it("caps writing-duplicate savings at catalog list price not reported overspend", () => {

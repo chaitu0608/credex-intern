@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { ActionPlan, type PlanItem } from "@/components/audit/action-plan";
 import AuditChatWidget from "@/components/audit/audit-chat-widget";
 import AuditPricingSources from "@/components/audit/audit-pricing-sources";
@@ -21,7 +20,7 @@ import { cn } from "@/lib/utils";
 import type { AuditResult } from "@/types";
 
 interface PageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /** Audits are immutable after creation — safe to cache at the edge. */
@@ -30,7 +29,7 @@ export const revalidate = 3600;
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const audit = await getAudit(params.id);
+  const audit = await getAudit((await params).id);
   if (!audit) {
     return { title: "Audit not found" };
   }
@@ -41,7 +40,7 @@ export async function generateMetadata({
       : "AI bill checked: nothing obvious to cut";
 
   const description = `A ranked plan to cut an AI bill: ${usd(audit.totalMonthlySavings)}/month (${usd(audit.totalAnnualSavings)}/year) looks safe to save now.`;
-  const path = `/audit/${params.id}`;
+  const path = `/audit/${(await params).id}`;
   const imagePath = `${path}/opengraph-image`;
 
   return {
@@ -53,7 +52,6 @@ export async function generateMetadata({
       description,
       path,
       imagePath,
-      siteName: "SpendSense",
     }),
     twitter: buildTwitterCard(title, description, imagePath),
   };
@@ -71,6 +69,7 @@ function toPlanItems({ input, recommendations }: AuditResult): PlanItem[] {
       savings: r.savings,
       verdict: r.recommendationType === "switch-tool" ? "test" : "do",
     }));
+  const jobs = new Map(input.usage?.lines.map((l) => [l.model, l.workload]));
   const tokens = (input.tokenPlan?.lines ?? []).flatMap((line) =>
     line.actions.map((a): PlanItem => ({
       id: `${line.model}-${a.kind}`,
@@ -86,17 +85,18 @@ function toPlanItems({ input, recommendations }: AuditResult): PlanItem[] {
             ? "newer model, same tier"
             : "rule of thumb",
       prompt: a.prompt,
+      trialHref: a.kind === "switch" ? `/new?task=${encodeURIComponent(jobs.get(line.model) || line.name)}` : undefined,
     }))
   );
   return [...seats, ...tokens];
 }
 
 export default async function AuditPage({ params }: PageProps) {
-  const audit = await getAudit(params.id);
+  const audit = await getAudit((await params).id);
 
   if (!audit) {
     return (
-      <PageShell headerBackHref="/" headerBackLabel="← New audit">
+      <PageShell>
         <Card className="rounded-lg border-border bg-card p-12 text-center">
           <CardTitle className="font-display text-xl font-bold">
             Audit not found
@@ -128,7 +128,7 @@ export default async function AuditPage({ params }: PageProps) {
   const found = audit.totalMonthlySavings > 0;
 
   return (
-    <PageShell headerBackHref="/" headerBackLabel="← New audit">
+    <PageShell>
       <article id="audit-report" className="space-y-12 pb-8 pt-4">
         <header>
           <h1 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
@@ -191,25 +191,6 @@ export default async function AuditPage({ params }: PageProps) {
                   </li>
                 ))}
             </ul>
-          </section>
-        )}
-
-        {audit.isHighSavings && (
-          <section className="flex flex-col gap-4 rounded-lg border border-accent/40 bg-accent/5 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-semibold">Buying the rest at list price?</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Credex sells discounted AI credits. At your spend it is worth asking for a quote.
-              </p>
-            </div>
-            <a
-              href={`https://credex.rocks?utm_source=spendsense&utm_medium=audit&utm_campaign=high_savings&audit_id=${audit.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants(), "shrink-0 gap-2")}
-            >
-              Ask Credex <ArrowUpRight className="h-4 w-4" />
-            </a>
           </section>
         )}
 

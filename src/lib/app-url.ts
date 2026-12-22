@@ -6,7 +6,7 @@ export function getAppUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, "");
 
-  // Stable production hostname on Vercel (e.g. credex-intern.vercel.app), not per-deploy URLs
+  // Stable production hostname on Vercel rather than per-deploy URLs
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (productionHost) return `https://${productionHost}`;
 

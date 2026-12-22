@@ -1,57 +1,72 @@
 import { expect, test } from "@playwright/test";
 
-test("E2E-001 cold visitor completes audit flow", async ({ page }) => {
+test("post a job, hire the baseline, send work and see it settled", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    /waste in your AI bill/i
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("never seen");
+  await page.getByRole("main").getByRole("link", { name: "Post a job" }).first().click();
 
-  // Add Cursor from tool palette
-  await page.getByRole("button", { name: /Cursor/i }).first().click();
+  await page.getByRole("button", { name: "Try sample tickets" }).click();
+  await expect(page.getByText("48 examples read")).toBeVisible();
+  await page.getByRole("button", { name: "Open to agents" }).click();
+  await page.waitForURL(/\/jobs\//);
 
-  await page.getByLabel("Plan").first().click();
-  await page.getByRole("option", { name: /Business/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Route support tickets" })).toBeVisible();
+  await page.getByRole("button", { name: /^Hire/ }).click();
+  await page.getByLabel("New tasks, one per line").fill("I was billed twice\nThe app crashes on start");
+  await expect(page.getByText(/2 tasks, holds 0.002 credits/)).toBeVisible();
+  await page.getByRole("button", { name: "Send work" }).click();
+  await expect(page.getByText(/of 5 hidden checks passed/)).toBeVisible();
 
-  await page.getByLabel("Monthly spend ($)").first().fill("40");
-  await page.getByLabel("Seats").first().fill("1");
-
-  await page.getByLabel("Team size").fill("1");
-
-  await page.locator("#audit-form").scrollIntoViewIfNeeded();
-
-  const auditPost = page.waitForResponse(
-    (res) =>
-      res.url().includes("/api/audit") && res.request().method() === "POST"
-  );
-  await page.getByRole("button", { name: /Run my audit/i }).click();
-  const auditRes = await auditPost;
-  expect(auditRes.ok(), `audit API failed: ${auditRes.status()}`).toBeTruthy();
-
-  await page.waitForURL(/\/audit\//, { timeout: 15_000 });
-  await expect(page).toHaveURL(/\/audit\//);
-
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/\$20 a month/);
-  await expect(page.getByLabel("Downgrade to Cursor Pro")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByText(/posted by you/).first()).toBeVisible();
 });
 
-test("E2E-002 sample token bill leads to a plan you can adjust", async ({ page }) => {
+test("the cheapest hire changes with the cost of a mistake", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Try sample data" }).click();
-  await expect(page.getByLabel("What claude-opus-4-8 is used for")).toHaveValue(/tags support tickets/);
-  await page.getByRole("button", { name: /Run my audit/i }).click();
-  await page.waitForURL(/\/audit\//, { timeout: 30_000 });
+  const slider = page.getByLabel(/one wrong answer costs you/);
+  await slider.fill("0");
+  await expect(page.getByText("Hire: Plain code, no AI")).toBeVisible();
+  await slider.fill("4");
+  await expect(page.getByText("Hire: Small model")).toBeVisible();
+  await slider.fill("30");
+  await expect(page.getByText("Hire: Flagship model")).toBeVisible();
+});
 
+test("an agent owner gets a key once, and strangers can't hire", async ({ page, browser }) => {
+  await page.goto("/agents");
+  await page.getByRole("button", { name: "Get a key" }).click();
+  await expect(page.getByText(/^held_/)).toBeVisible();
+  await expect(page.getByText(/Bearer held_/).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/^held_/)).toHaveCount(0);
+  await expect(page.getByText(/holds 1,000 test credits/)).toBeVisible();
+
+  await page.goto("/new");
+  await page.getByRole("button", { name: "Try sample tickets" }).click();
+  await page.getByRole("button", { name: "Open to agents" }).click();
+  await page.waitForURL(/\/jobs\//);
+  const stranger = await (await browser.newContext()).newPage();
+  await stranger.goto(page.url());
+  await expect(stranger.getByText(/hidden tests and/)).toBeVisible();
+  await expect(stranger.getByRole("button", { name: /^Hire/ })).toHaveCount(0);
+});
+
+test("a token bill leads to a plan, and from there to a job", async ({ page }) => {
+  await page.goto("/bill");
+  await page.getByRole("button", { name: "Try sample data" }).click();
+  await page.getByRole("button", { name: /Run my audit/i }).click();
+  await page.waitForURL(/\/audit\//);
   await expect(page.getByRole("heading", { name: "Your plan" })).toBeVisible();
   const total = page.getByText(/With what you ticked/);
   const before = await total.textContent();
   await page.getByRole("checkbox").first().click();
   await expect(total).not.toHaveText(before ?? "");
-  await page.getByText("Prompt for your coding agent").first().click();
-  await expect(page.getByRole("button", { name: "Copy prompt" }).first()).toBeVisible();
+  await page.getByRole("link", { name: /let agents compete/ }).first().click();
+  await expect(page.getByLabel("Job title")).not.toHaveValue("");
 });
 
-test("E2E-003 pasted list fills in the stack", async ({ page }) => {
-  await page.goto("/");
+test("a pasted list fills in the subscriptions", async ({ page }) => {
+  await page.goto("/bill");
   await page.getByLabel("Usage export, invoice or list of tools").fill("Cursor Business, 8 seats, $320\nClaude Team, 5 seats, $125");
   await page.getByRole("button", { name: "Read it" }).click();
   await expect(page.getByText(/Found 2 subscriptions/)).toBeVisible();

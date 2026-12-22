@@ -1,17 +1,18 @@
 import { ImageResponse } from "next/og";
+import { SITE } from "@/lib/site";
 import { getAudit } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "SpendSense audit result";
+export const alt = "AI bill check";
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function Image({ params }: Props) {
-  const audit = await getAudit(params.id);
+  const audit = await getAudit((await params).id);
 
   const monthly = audit?.totalMonthlySavings ?? 0;
   const annual = audit?.totalAnnualSavings ?? 0;
@@ -55,10 +56,10 @@ export default async function Image({ params }: Props) {
               fontSize: 20,
             }}
           >
-            S
+            H
           </div>
           <span style={{ letterSpacing: 1, textTransform: "uppercase" }}>
-            SpendSense audit
+            {SITE.name} bill check
           </span>
         </div>
 
@@ -112,7 +113,7 @@ export default async function Image({ params }: Props) {
             fontFamily: "monospace",
           }}
         >
-          <span>SpendSense by Credex</span>
+          <span>{SITE.name}</span>
           <span>Find the waste in your AI bill</span>
         </div>
       </div>

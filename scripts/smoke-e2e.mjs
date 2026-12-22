@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Local smoke test for SpendSense MVP flow.
+ * Local smoke test for the AI bill check.
  * Usage: npm run dev (in another terminal) then node scripts/smoke-e2e.mjs
  */
 const BASE = process.env.SMOKE_BASE_URL || "http://localhost:3000";
@@ -52,10 +52,6 @@ async function main() {
   if (results.status !== 200) {
     console.error("✗ GET /audit/[id]", results.status);
     process.exit(1);
-  }
-  const html = results.json.raw ?? "";
-  if (typeof results.json.raw === "string" && !html.includes("SpendSense")) {
-    // parsed as json incorrectly - refetch as text
   }
   const pageRes = await fetch(`${BASE}/audit/${audit.json.id}`);
   const pageHtml = await pageRes.text();

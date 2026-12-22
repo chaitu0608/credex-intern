@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
-import { DM_Sans, Outfit } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const dmSans = DM_Sans({
+const body = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
 });
 
-const outfit = Outfit({
+const display = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display",
-  weight: ["500", "600", "700", "800"],
 });
 
 import {
@@ -20,25 +19,22 @@ import {
   buildOpenGraph,
   buildTwitterCard,
 } from "@/lib/og-metadata";
-
-const defaultTitle = "SpendSense: find the waste in your AI bill";
-const defaultDescription =
-  "Bring a usage export or an invoice. Get a ranked plan to cut your AI bill, with prompts to make each fix.";
+import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   ...baseMetadata(),
   title: {
-    default: defaultTitle,
-    template: "%s | SpendSense by Credex",
+    default: SITE.title,
+    template: `%s | ${SITE.name}`,
   },
-  description: defaultDescription,
+  description: SITE.description,
   openGraph: buildOpenGraph({
-    title: defaultTitle,
-    description: defaultDescription,
+    title: SITE.title,
+    description: SITE.description,
     path: "/",
     imagePath: "/opengraph-image",
   }),
-  twitter: buildTwitterCard(defaultTitle, defaultDescription, "/opengraph-image"),
+  twitter: buildTwitterCard(SITE.title, SITE.description, "/opengraph-image"),
 };
 
 export default function RootLayout({
@@ -49,7 +45,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${dmSans.variable} ${outfit.variable} min-h-screen font-sans antialiased`}
+        className={`${body.variable} ${display.variable} min-h-screen font-sans antialiased`}
       >
         <ThemeProvider>
           {children}

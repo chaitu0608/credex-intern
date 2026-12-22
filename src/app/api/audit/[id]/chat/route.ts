@@ -31,7 +31,7 @@ function isValidMessages(body: unknown): body is { messages: ClientMessage[] } {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const ip = getClientIp(request);
@@ -40,7 +40,7 @@ export async function POST(
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
 
-    const auditId = params.id?.trim();
+    const auditId = (await params).id.trim();
     if (!auditId) {
       return NextResponse.json({ error: "Invalid audit id" }, { status: 400 });
     }

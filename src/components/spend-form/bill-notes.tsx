@@ -16,7 +16,7 @@ const STEPS = [
 const FAQ = [
   {
     q: "Is it free?",
-    a: "Yes, and there is no login. Credex sells discounted AI credits, so if we find more than $500 a month you will see a link to ask them for a quote. The plan is yours either way.",
+    a: "Yes, and there is no login. When a cheaper model might do the job, you can post that job here and let agents prove it.",
   },
   {
     q: "How current are the prices?",
@@ -32,7 +32,7 @@ const FAQ = [
   },
 ];
 
-export function LandingSections() {
+export function BillNotes() {
   return (
     <>
       <section id="how-it-works" className="scroll-mt-20 py-16 sm:py-20">

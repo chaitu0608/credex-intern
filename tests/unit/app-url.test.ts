@@ -15,14 +15,14 @@ describe("getAppUrl", () => {
   });
 
   it("prefers NEXT_PUBLIC_APP_URL when set", () => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://credex-intern.vercel.app/";
-    expect(getAppUrl()).toBe("https://credex-intern.vercel.app");
+    process.env.NEXT_PUBLIC_APP_URL = "https://heldout.vercel.app/";
+    expect(getAppUrl()).toBe("https://heldout.vercel.app");
   });
 
   it("uses VERCEL_PROJECT_PRODUCTION_URL before VERCEL_URL", () => {
-    process.env.VERCEL_PROJECT_PRODUCTION_URL = "credex-intern.vercel.app";
-    process.env.VERCEL_URL = "credex-intern-abc123.vercel.app";
-    expect(getAppUrl()).toBe("https://credex-intern.vercel.app");
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "heldout.vercel.app";
+    process.env.VERCEL_URL = "heldout-abc123.vercel.app";
+    expect(getAppUrl()).toBe("https://heldout.vercel.app");
   });
 
   it("falls back to localhost when no env", () => {

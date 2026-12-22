@@ -1,31 +1,11 @@
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
-interface PageShellProps {
-  children: React.ReactNode;
-  headerBackHref?: string;
-  headerBackLabel?: string;
-  maxWidth?: "md" | "lg" | "xl";
-}
-
-const widthClass = {
-  md: "max-w-3xl",
-  lg: "max-w-5xl",
-  xl: "max-w-6xl",
-};
-
-export function PageShell({
-  children,
-  headerBackHref,
-  headerBackLabel,
-  maxWidth = "lg",
-}: PageShellProps) {
+export function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-screen">
-      <SiteHeader backHref={headerBackHref} backLabel={headerBackLabel} />
-      <main
-        className={`relative mx-auto min-w-0 ${widthClass[maxWidth]} px-4 pb-16 pt-4 sm:px-6 sm:pt-8`}
-      >
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
         {children}
       </main>
       <SiteFooter />

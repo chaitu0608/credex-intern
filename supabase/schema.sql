@@ -1,5 +1,5 @@
 -- Run in Supabase SQL Editor (Settings → SQL → New query)
--- SpendSense / AI Spend Audit
+-- AI bill check
 
 create table if not exists audits (
   id text primary key,

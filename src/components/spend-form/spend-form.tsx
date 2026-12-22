@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,7 +29,7 @@ import type { Usage } from "@/lib/usage";
 import type { AITool, AuditInput, ToolEntry, UseCase } from "@/types";
 import { cn } from "@/lib/utils";
 
-const STORAGE_KEY = "credex-audit-form-v1";
+const STORAGE_KEY = "bill-draft-v1";
 const USE_CASES: UseCase[] = ["coding", "writing", "data", "research", "mixed"];
 
 function defaultEntry(tool: AITool): ToolEntry {
@@ -43,68 +42,41 @@ function defaultEntry(tool: AITool): ToolEntry {
   };
 }
 
-type StoredDraft = {
-  stack?: ToolEntry[];
-  rows?: Partial<ToolEntry>[];
-  teamSize?: number;
-  useCase?: UseCase;
-  usage?: Usage | null;
+type Draft = {
+  stack: ToolEntry[];
+  usage: Usage | null;
+  teamSize: number;
+  useCase: UseCase;
 };
+
+const EMPTY_DRAFT: Draft = { stack: [], usage: null, teamSize: 5, useCase: "coding" };
+
+function readDraft(): Draft {
+  try {
+    return { ...EMPTY_DRAFT, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") };
+  } catch {
+    return EMPTY_DRAFT;
+  }
+}
 
 interface SpendFormProps {
   onSubmit: (input: AuditInput) => void;
   isLoading: boolean;
 }
 
+/** Reads the saved draft on first render, so only mount it in the browser. */
 export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
-  const [stack, setStack] = useState<ToolEntry[]>([]);
-  const [usage, setUsage] = useState<Usage | null>(null);
-  const [teamSize, setTeamSize] = useState(5);
-  const [useCase, setUseCase] = useState<UseCase>("coding");
+  const [draft] = useState(readDraft);
+  const [stack, setStack] = useState(draft.stack);
+  const [usage, setUsage] = useState(draft.usage);
+  const [teamSize, setTeamSize] = useState(draft.teamSize);
+  const [useCase, setUseCase] = useState(draft.useCase);
   const [website, setWebsite] = useState("");
-  const [draftVisible, setDraftVisible] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-      const parsed = JSON.parse(raw) as StoredDraft;
-      if (parsed.stack?.length) {
-        setStack(parsed.stack);
-      } else if (parsed.rows?.length) {
-        const migrated = parsed.rows
-          .filter((r): r is ToolEntry => Boolean(r.tool && r.plan && r.seats))
-          .map((r) => ({
-            tool: r.tool as AITool,
-            plan: r.plan as string,
-            monthlySpend: Number(r.monthlySpend) || 0,
-            seats: Number(r.seats) || 1,
-          }));
-        if (migrated.length) setStack(migrated);
-      }
-      if (parsed.usage?.lines?.length) setUsage(parsed.usage);
-      if (parsed.teamSize) setTeamSize(parsed.teamSize);
-      if (parsed.useCase) setUseCase(parsed.useCase);
-      }
-    } catch {
-      /* ignore */
-    } finally {
-      setHydrated(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ stack, usage, teamSize, useCase })
-    );
-    setDraftVisible(true);
-    const t = setTimeout(() => setDraftVisible(false), 2000);
-    return () => clearTimeout(t);
-  }, [hydrated, stack, usage, teamSize, useCase]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ stack, usage, teamSize, useCase }));
+  }, [stack, usage, teamSize, useCase]);
 
   const isInStack = useCallback(
     (tool: AITool) => stack.some((e) => e.tool === tool),
@@ -128,7 +100,7 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
   }, []);
 
   const handleDragStart = (e: React.DragEvent, tool: AITool) => {
-    e.dataTransfer.setData("application/x-spendsense-tool", tool);
+    e.dataTransfer.setData("application/x-heldout-tool", tool);
     e.dataTransfer.effectAllowed = "copy";
   };
 
@@ -144,7 +116,7 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
     e.preventDefault();
     setIsDragOver(false);
     const tool = e.dataTransfer.getData(
-      "application/x-spendsense-tool"
+      "application/x-heldout-tool"
     ) as AITool;
     if (tool && ALL_TOOLS.includes(tool)) {
       addToolFromDrag(tool);
@@ -330,12 +302,6 @@ export default function SpendForm({ onSubmit, isLoading }: SpendFormProps) {
         autoComplete="off"
         aria-hidden
       />
-
-      {draftVisible && (
-        <Badge variant="outline" className="text-xs">
-          Draft saved on this device
-        </Badge>
-      )}
 
       <Button
         type="submit"
