@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { calculateCurrentCost } from "@/lib/pricing";
+import { calculateCurrentCost, PLAN_OPTIONS } from "@/lib/pricing";
 import {
   HIGH_SAVINGS_THRESHOLD_MONTHLY,
   runAudit,
 } from "@/lib/auditEngine";
-import type { AuditInput } from "@/types";
+import type { AITool, AuditInput } from "@/types";
 
 const baseInput = (overrides: Partial<AuditInput> = {}): AuditInput => ({
   tools: [],
@@ -420,5 +420,56 @@ describe("runAudit", () => {
     expect(overlap).toBeDefined();
     expect(overlap?.savings).toBe(114);
     expect(overlap?.alternativeTool).toBe("Cursor");
+  });
+
+  it("bases savings on reported spend when it is below list price", () => {
+    // Claude Team lists at $125 (5-seat minimum); this team reports paying $50.
+    const result = runAudit(
+      baseInput({
+        teamSize: 2,
+        tools: [{ tool: "claude", plan: "team", monthlySpend: 50, seats: 2 }],
+      })
+    );
+    const [claude] = result.recommendations;
+    expect(claude.savings).toBe(10); // $50 paid - $40 for two Pro seats
+    expect(claude.reason).toContain("save $10/mo");
+    expect(claude.reason).toContain("$50/mo you report paying");
+  });
+
+  it("does not recommend a plan change that costs more than the current bill", () => {
+    const result = runAudit(
+      baseInput({
+        teamSize: 3,
+        useCase: "writing",
+        tools: [{ tool: "claude", plan: "max", monthlySpend: 45, seats: 3 }],
+      })
+    );
+    expect(result.recommendations[0].recommendationType).toBe("right-sized");
+    expect(result.totalMonthlySavings).toBe(0);
+  });
+
+  it("never claims more savings than the customer reports paying", () => {
+    const useCases = ["coding", "writing", "data", "research", "mixed"] as const;
+    for (const [tool, plans] of Object.entries(PLAN_OPTIONS)) {
+      for (const plan of plans) {
+        for (const useCase of useCases) {
+          for (const teamSize of [1, 2, 4, 10]) {
+            for (const seats of [1, 2, 5, 12]) {
+              for (const monthlySpend of [0, 5, 50, 250, 5000]) {
+                const input = baseInput({
+                  teamSize,
+                  useCase,
+                  tools: [{ tool: tool as AITool, plan, monthlySpend, seats }],
+                });
+                const [rec] = runAudit(input).recommendations;
+                expect(rec.savings, JSON.stringify(input)).toBeLessThanOrEqual(
+                  monthlySpend
+                );
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });

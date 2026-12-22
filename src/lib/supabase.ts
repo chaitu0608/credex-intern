@@ -173,114 +173,88 @@ export async function saveLead(lead: LeadCapture): Promise<boolean> {
   return true;
 }
 
-/** Max 10 audits per IP per hour. true = allowed. Fail-closed in production. */
+const RATE_LIMIT_MAX = 10;
+const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
 type RateLimitRow = {
   count: number;
   window_start: string;
 };
 
-async function applyRateLimitForRow(
-  supabaseAdmin: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
-  ip: string,
-  data: RateLimitRow,
-  now: Date,
-  failClosed: boolean
-): Promise<boolean> {
-  const windowStart = new Date(data.window_start);
-  const hoursElapsed =
-    (now.getTime() - windowStart.getTime()) / (1000 * 60 * 60);
-
-  if (hoursElapsed >= 1) {
-    const { error } = await supabaseAdmin
-      .from("rate_limits")
-      .update({ count: 1, window_start: now.toISOString() })
-      .eq("ip", ip);
-    if (error) {
-      console.error("checkRateLimit reset:", error.message);
-      return !failClosed;
-    }
-    return true;
-  }
-
-  if (data.count >= 10) return false;
-
-  const { error: updateError } = await supabaseAdmin
-    .from("rate_limits")
-    .update({ count: data.count + 1 })
-    .eq("ip", ip);
-  if (updateError) {
-    console.error("checkRateLimit update:", updateError.message);
-    return !failClosed;
-  }
-  return true;
-}
-
+/**
+ * Max 10 requests per IP per hour. true = allowed. Fail-closed in production.
+ *
+ * Each write is a compare-and-swap: it only applies if the row still holds the
+ * values we read, so parallel requests cannot all spend the same slot. A loser
+ * re-reads and tries again. Every lost round means another request took a slot,
+ * so RATE_LIMIT_MAX + 2 rounds (one extra each for the first insert and a window
+ * reset) always reaches an answer.
+ */
 export async function checkRateLimit(ip: string): Promise<boolean> {
   if (!isRateLimitEnabled()) {
     return true;
   }
 
   const supabaseAdmin = getSupabaseAdmin();
-  const failClosed = isProductionRuntime();
+  const onError = !isProductionRuntime();
 
   if (!supabaseAdmin) {
-    return !failClosed;
+    return onError;
   }
 
   try {
-    const now = new Date();
-    const { data, error: selectError } = await supabaseAdmin
-      .from("rate_limits")
-      .select("*")
-      .eq("ip", ip)
-      .maybeSingle();
-
-    if (selectError) {
-      console.error("checkRateLimit select:", selectError.message);
-      return !failClosed;
-    }
-
-    if (!data) {
-      const { error } = await supabaseAdmin.from("rate_limits").insert({
-        ip,
-        count: 1,
-        window_start: now.toISOString(),
-      });
-      if (!error) return true;
-
-      // Concurrent first request for this IP — retry read instead of failing closed.
-      if (error.code === "23505") {
-        const { data: raced, error: retrySelectError } = await supabaseAdmin
-          .from("rate_limits")
-          .select("*")
-          .eq("ip", ip)
-          .maybeSingle();
-        if (retrySelectError || !raced) {
-          console.error("checkRateLimit race retry:", retrySelectError?.message);
-          return !failClosed;
-        }
-        return applyRateLimitForRow(
-          supabaseAdmin,
-          ip,
-          raced as RateLimitRow,
-          now,
-          failClosed
-        );
+    for (let round = 0; round < RATE_LIMIT_MAX + 2; round++) {
+      const { data, error: selectError } = await supabaseAdmin
+        .from("rate_limits")
+        .select("count, window_start")
+        .eq("ip", ip)
+        .maybeSingle();
+      if (selectError) {
+        console.error("checkRateLimit select:", selectError.message);
+        return onError;
       }
 
-      console.error("checkRateLimit insert:", error.message);
-      return !failClosed;
+      const now = new Date();
+
+      if (!data) {
+        const { error } = await supabaseAdmin.from("rate_limits").insert({
+          ip,
+          count: 1,
+          window_start: now.toISOString(),
+        });
+        if (!error) return true;
+        if (error.code === "23505") continue; // another first request won
+        console.error("checkRateLimit insert:", error.message);
+        return onError;
+      }
+
+      const row = data as RateLimitRow;
+      const expired =
+        now.getTime() - new Date(row.window_start).getTime() >=
+        RATE_LIMIT_WINDOW_MS;
+      if (!expired && row.count >= RATE_LIMIT_MAX) return false;
+
+      const { data: updated, error: updateError } = await supabaseAdmin
+        .from("rate_limits")
+        .update(
+          expired
+            ? { count: 1, window_start: now.toISOString() }
+            : { count: row.count + 1 }
+        )
+        .eq("ip", ip)
+        .eq("count", row.count)
+        .eq("window_start", row.window_start)
+        .select("ip");
+      if (updateError) {
+        console.error("checkRateLimit update:", updateError.message);
+        return onError;
+      }
+      if (updated.length > 0) return true;
     }
 
-    return applyRateLimitForRow(
-      supabaseAdmin,
-      ip,
-      data as RateLimitRow,
-      now,
-      failClosed
-    );
+    return false;
   } catch (e) {
     console.error("checkRateLimit error:", e);
-    return !failClosed;
+    return onError;
   }
 }

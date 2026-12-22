@@ -29,7 +29,7 @@ Documented honestly in [`README.md`](../README.md) and [`DEVLOG.md`](../DEVLOG.m
 
 ## Rate limit race
 
-`checkRateLimit` retries on Postgres unique violation `23505` on `rate_limits.ip`.
+`checkRateLimit` writes with a compare-and-swap: the update only applies if `count` and `window_start` still match what was read, and a request that loses the race re-reads and tries again. Parallel first requests are handled the same way, through unique violation `23505` on `rate_limits.ip`.
 
 ## What we do not fail closed on
 

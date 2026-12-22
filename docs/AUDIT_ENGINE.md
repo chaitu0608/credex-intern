@@ -42,9 +42,9 @@ First matching rule with positive economics wins:
 
 ## Savings math
 
-- `savings = max(0, currentListScenario - recommendedListScenario)`
+- `savings = max(0, min(monthlySpend, currentListPrice) - recommendedListPrice)`
 - `totalAnnualSavings = totalMonthlySavings × 12`
-- User `monthlySpend` is display-only; caps use catalog prices
+- Savings never exceed the `monthlySpend` the user reports, so discounts and seat minimums cannot inflate them
 
 ## Tests
 

@@ -294,7 +294,7 @@ Queues decouple user-perceived latency from OpenAI and email provider slowness.
 
 - **Cold starts:** Keep `auditEngine` and `pricing` free of heavy imports; audit route bundle size matters on Vercel.
 - **No shared memory in production:** `memoryAudits` Map is per-instance only ([`runtime.ts`](src/lib/runtime.ts)). Production must have `SUPABASE_SERVICE_ROLE_KEY` or configured inserts return **503**.
-- **Concurrent rate-limit races:** `checkRateLimit` handles Postgres unique violation `23505` on `rate_limits.ip` with a retry read.
+- **Concurrent rate-limit races:** `checkRateLimit` updates with a compare-and-swap on `count` + `window_start` and retries if it loses, so parallel requests cannot exceed the limit. Unique violation `23505` on the first insert also retries.
 - **Connection pooling:** Many concurrent lambdas → use Supabase pooler (Supavisor) for `getAudit` reads at spike.
 
 ### AI and email cost at 10k/day

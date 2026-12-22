@@ -82,17 +82,26 @@ function analyzeToolEntry(
   const seats = entry.seats;
   const catalogCost = calculateCurrentCost(entry.tool, entry.plan, seats);
 
+  // Savings start from what the customer really pays: reported spend, or list
+  // price if that is lower. List price alone overstates savings for anyone on a
+  // discount or below a plan's seat minimum.
+  const billed = Math.min(currentSpend, catalogCost ?? currentSpend);
+  const billedNote =
+    catalogCost !== null && currentSpend < catalogCost
+      ? ` Based on the $${currentSpend}/mo you report paying, which is below list.`
+      : "";
+
   // STEP 1 — Seat optimization
   if (entry.tool === "claude" && entry.plan === "team") {
     const teamCost = calculateCurrentCost("claude", "team", seats) ?? 0;
     const proCost = calculateCurrentCost("claude", "pro", teamSize) ?? 0;
-    if (teamSize < getMinSeats("claude", "team") && teamCost > proCost) {
+    if (teamSize < getMinSeats("claude", "team") && billed > proCost) {
       return buildRecommendation(
         entry,
         `Switch to Claude Pro for ${teamSize} seat(s)`,
         "optimize-seats",
-        teamCost - proCost,
-        `Claude Team requires 5 seats ($${teamCost}/mo at list). Your team of ${teamSize} fits Pro at $20/seat ($${proCost}/mo) — save $${teamCost - proCost}/mo.`
+        billed - proCost,
+        `Claude Team requires 5 seats ($${teamCost}/mo at list). Your team of ${teamSize} fits Pro at $20/seat ($${proCost}/mo) — save $${billed - proCost}/mo.${billedNote}`
       );
     }
   }
@@ -100,13 +109,13 @@ function analyzeToolEntry(
   if (entry.tool === "chatgpt" && entry.plan === "team" && teamSize === 1) {
     const teamCost = calculateCurrentCost("chatgpt", "team", seats) ?? 50;
     const plusCost = calculateCurrentCost("chatgpt", "plus", 1) ?? 20;
-    if (teamCost > plusCost) {
+    if (billed > plusCost) {
       return buildRecommendation(
         entry,
         "Switch to ChatGPT Plus",
         "optimize-seats",
-        teamCost - plusCost,
-        `ChatGPT Team ($${teamCost}/mo, 2-seat minimum) is overkill for 1 user. Plus is $${plusCost}/mo — save $${teamCost - plusCost}/mo.`
+        billed - plusCost,
+        `ChatGPT Team ($${teamCost}/mo, 2-seat minimum) is overkill for 1 user. Plus is $${plusCost}/mo — save $${billed - plusCost}/mo.${billedNote}`
       );
     }
   }
@@ -118,13 +127,13 @@ function analyzeToolEntry(
   ) {
     const entCost = calculateCurrentCost("github-copilot", "enterprise", seats) ?? 0;
     const bizCost = calculateCurrentCost("github-copilot", "business", seats) ?? 0;
-    if (entCost > bizCost) {
+    if (billed > bizCost) {
       return buildRecommendation(
         entry,
         "Downgrade to GitHub Copilot Business",
         "optimize-seats",
-        entCost - bizCost,
-        `Enterprise ($39/seat) vs Business ($19/seat) for a ${teamSize}-person team — save $${entCost - bizCost}/mo ($${(entCost - bizCost) * 12}/yr).`
+        billed - bizCost,
+        `Enterprise ($${entCost}/mo at list) vs Business ($${bizCost}/mo) for a ${teamSize}-person team — save $${billed - bizCost}/mo ($${(billed - bizCost) * 12}/yr).${billedNote}`
       );
     }
   }
@@ -137,13 +146,13 @@ function analyzeToolEntry(
   ) {
     const maxCost = calculateCurrentCost("claude", "max", seats) ?? 100;
     const proCost = calculateCurrentCost("claude", "pro", seats) ?? 20;
-    if (maxCost > proCost) {
+    if (billed > proCost) {
       return buildRecommendation(
         entry,
         "Downgrade to Claude Pro",
         "downgrade",
-        maxCost - proCost,
-        `Claude Max ($${maxCost}/mo) is built for power users. For ${useCase} work, Pro ($${proCost}/mo) covers most teams — save $${maxCost - proCost}/mo.`
+        billed - proCost,
+        `Claude Max ($${maxCost}/mo) is built for power users. For ${useCase} work, Pro ($${proCost}/mo) covers most teams — save $${billed - proCost}/mo.${billedNote}`
       );
     }
   }
@@ -151,13 +160,13 @@ function analyzeToolEntry(
   if (entry.tool === "cursor" && entry.plan === "business" && seats <= 1) {
     const bizCost = calculateCurrentCost("cursor", "business", seats) ?? 40;
     const proCost = calculateCurrentCost("cursor", "pro", 1) ?? 20;
-    if (bizCost > proCost) {
+    if (billed > proCost) {
       return buildRecommendation(
         entry,
         "Downgrade to Cursor Pro",
         "downgrade",
-        bizCost - proCost,
-        `Cursor Business ($40/seat) adds org controls you may not need solo. Pro is $20/mo — save $${bizCost - proCost}/mo.`
+        billed - proCost,
+        `Cursor Business ($${bizCost}/mo at list) adds org controls you may not need solo. Pro is $${proCost}/mo — save $${billed - proCost}/mo.${billedNote}`
       );
     }
   }
@@ -165,13 +174,13 @@ function analyzeToolEntry(
   if (entry.tool === "gemini" && entry.plan === "ultra" && teamSize === 1) {
     const ultraCost = calculateCurrentCost("gemini", "ultra", 1) ?? 199.99;
     const proCost = calculateCurrentCost("gemini", "pro", 1) ?? 20;
-    if (ultraCost > proCost) {
+    if (billed > proCost) {
       return buildRecommendation(
         entry,
         "Downgrade to Gemini Pro",
         "downgrade",
-        ultraCost - proCost,
-        `Gemini Ultra ($${ultraCost}/mo) is for heavy single-user workflows. Pro ($${proCost}/mo) fits a solo ${useCase} setup — save $${ultraCost - proCost}/mo.`
+        billed - proCost,
+        `Gemini Ultra ($${ultraCost}/mo) is for heavy single-user workflows. Pro ($${proCost}/mo) fits a solo ${useCase} setup — save $${billed - proCost}/mo.${billedNote}`
       );
     }
   }
@@ -183,13 +192,13 @@ function analyzeToolEntry(
   ) {
     const ultraCost = calculateCurrentCost("gemini", "ultra", seats) ?? 199.99;
     const proCost = calculateCurrentCost("gemini", "pro", seats) ?? 20;
-    if (ultraCost > proCost) {
+    if (billed > proCost) {
       return buildRecommendation(
         entry,
         "Downgrade to Gemini Pro",
         "downgrade",
-        ultraCost - proCost,
-        `Gemini Ultra ($${ultraCost}/mo) targets power users. For ${useCase} work, Pro ($${proCost}/mo) covers most teams — save $${ultraCost - proCost}/mo.`
+        billed - proCost,
+        `Gemini Ultra ($${ultraCost}/mo) targets power users. For ${useCase} work, Pro ($${proCost}/mo) covers most teams — save $${billed - proCost}/mo.${billedNote}`
       );
     }
   }
@@ -220,13 +229,13 @@ function analyzeToolEntry(
   if (useCase === "research" && entry.tool === "chatgpt" && entry.plan === "team") {
     const teamCost = calculateCurrentCost("chatgpt", "team", seats) ?? 50;
     const claudePro = calculateCurrentCost("claude", "pro", seats) ?? 20;
-    if (teamCost > claudePro) {
+    if (billed > claudePro) {
       return buildRecommendation(
         entry,
         "Consider Claude Pro for research",
         "switch-tool",
-        teamCost - claudePro,
-        `ChatGPT Team ($${teamCost}/mo) vs Claude Pro ($${claudePro}/mo) for research workflows — save $${teamCost - claudePro}/mo per seat tier.`,
+        billed - claudePro,
+        `ChatGPT Team ($${teamCost}/mo) vs Claude Pro ($${claudePro}/mo) for research workflows — save $${billed - claudePro}/mo per seat tier.${billedNote}`,
         "Claude"
       );
     }
