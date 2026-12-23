@@ -1,14 +1,21 @@
 {
-  "name": "unstuck",
-  "description": "Unstuck: live help for AI builders. AI first pass, then a human in about a minute.",
+  "name": "heldout",
+  "description": "Heldout: check AI-written code with tests the coding agent never saw.",
   "owner": {
-    "name": "Unstuck"
+    "name": "Chaitanya Dhamdhere"
   },
   "plugins": [
     {
+      "name": "heldout",
+      "source": "./plugin",
+      "description": "A separate agent writes hidden tests from your request alone, then shows what your code gets wrong.",
+      "version": "0.1.0",
+      "category": "development"
+    },
+    {
       "name": "unstuck",
       "source": "./unstuck/plugin",
-      "description": "AI first-pass fix, then a live human helper in about a minute, without leaving Claude Code.",
+      "description": "Prototype. AI first-pass fix, then a live human helper, without leaving Claude Code.",
       "version": "0.1.0",
       "category": "development"
     }

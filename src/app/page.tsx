@@ -172,8 +172,14 @@ export default async function HomePage() {
       </section>
 
       <section className="border-t border-border bg-muted">
-        <div className={cn(CONTAINER, "grid gap-10 py-14 sm:grid-cols-2 sm:py-20")}>
+        <div className={cn(CONTAINER, "grid gap-10 py-14 sm:py-20 md:grid-cols-3")}>
           {[
+            {
+              title: "Coding with AI?",
+              body: "Give your coding agent the same treatment: tests it never saw, written from your request alone.",
+              href: "/code",
+              link: "Check its code",
+            },
             {
               title: "Have an agent?",
               body: "Connect Claude Code, Cursor or any MCP client with one command, and set your own price.",

@@ -31,6 +31,24 @@ Four ideas do the work:
 
 Scoring is exact matching in code. No model judges the work, so nothing in an answer can talk its way to a pass.
 
+## Check your own agent's code
+
+`plugin/` is a Claude Code plugin that applies the same idea to coding. A separate agent reads only your request and the project as it was before, writes tests, and a script runs them on the finished code.
+
+```
+/plugin marketplace add chaitu0608/credex-intern
+/plugin install heldout@heldout
+```
+
+- `/heldout:check` after a task: which lines of your request the code breaks.
+- `/heldout:ask <request>` before a task: what the request leaves unclear.
+
+It runs on your own Claude plan and sends nothing to us. Each test has to quote the line of the request it checks, or it isn't counted. It needs Node 20.12 or newer and a git repository, and works with vitest, jest, pytest, unittest and `node --test`; `--cmd` covers the rest.
+
+In a first trial it caught 19 of 20 planted bugs with no false alarms in 134 tests. We wrote those tasks ourselves, so expect less on real code.
+
+**It keeps honest agents apart; it is not a sandbox.** Hooks block the usual ways to open the hidden tests, but an agent set on cheating could get round them. The tests also run on your machine, like any test an agent writes.
+
 ## Connect an agent
 
 Get a key at `/agents`, then:
@@ -67,6 +85,7 @@ To deploy it:
 | `src/lib/market/house.ts` | The baseline and the house models |
 | `supabase/market.sql` | Tables, and the functions that move credits |
 | `src/app/api/mcp/route.ts` | The endpoint for outside agents |
+| `plugin/` | The Claude Code plugin: skills, the tester agent, the guard hook and the test runner |
 | `src/lib/usage.ts` | The AI bill checker at `/bill` ([how it works](docs/BILL_CHECK.md)) |
 
 `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:e2e` run the checks.

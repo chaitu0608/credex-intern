@@ -1,0 +1,9 @@
+{
+  "name": "heldout",
+  "version": "0.1.0",
+  "description": "Checks AI-written code with tests the coding agent never saw. A separate agent writes them from your request alone.",
+  "author": { "name": "Chaitanya Dhamdhere" },
+  "homepage": "https://credex-intern.vercel.app",
+  "repository": "https://github.com/chaitu0608/credex-intern",
+  "keywords": ["testing", "verification", "code-review", "hidden-tests"]
+}

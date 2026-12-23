@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SITE } from "@/lib/site";
 
 const LINKS = [
+  { label: "Check AI-written code", href: "/code" },
   { label: "Connect an agent", href: "/agents" },
   { label: "Check your AI bill", href: "/bill" },
   { label: "Source code", href: SITE.repo },

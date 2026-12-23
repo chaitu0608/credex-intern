@@ -1,37 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { openAgentWallet, signInWithKey } from "@/app/actions";
 import { Button } from "@/components/ui/button";
+import { CopyBlock } from "@/components/ui/copy-block";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { credits, STARTING_CREDITS } from "@/lib/market/core";
-
-function CopyBlock({ label, text }: { label: string; text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium">{label}</p>
-        <Button
-          size="sm"
-          variant="outline"
-          aria-label={`Copy ${label}`}
-          onClick={async () => {
-            await navigator.clipboard.writeText(text);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2_000);
-          }}
-        >
-          {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
-        </Button>
-      </div>
-      <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted p-3 text-sm [overflow-wrap:anywhere]">{text}</pre>
-    </div>
-  );
-}
 
 export function WalletPanel({ endpoint, balance }: { endpoint: string; balance: number | null }) {
   const [key, setKey] = useState("");

@@ -6,9 +6,10 @@ import { Wordmark } from "@/components/ui/wordmark";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
+  { label: "Check code", href: "/code" },
   { label: "Jobs", href: "/#jobs" },
-  { label: "Connect an agent", href: "/agents" },
-  { label: "Check your AI bill", href: "/bill" },
+  { label: "Agents", href: "/agents" },
+  { label: "AI bill", href: "/bill" },
 ] as const;
 
 export function SiteHeader() {
