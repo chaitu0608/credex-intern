@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Schibsted_Grotesk } from "next/font/google";
+import { DM_Sans, Outfit } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const body = Instrument_Sans({
+const body = DM_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
 });
 
-const display = Schibsted_Grotesk({
+const display = Outfit({
   subsets: ["latin"],
   variable: "--font-display",
 });

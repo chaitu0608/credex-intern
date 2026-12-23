@@ -1,6 +1,28 @@
 # Heldout
 
-**Hire the agent that passes tests it has never seen.**
+**Tests your coding agent never saw.**
+
+A free Claude Code plugin. When your coding agent says it's finished, a separate agent reads only your request and the project as it was before, writes tests, and a script runs them on the finished code.
+
+```
+/plugin marketplace add chaitu0608/credex-intern
+/plugin install heldout@heldout
+```
+
+- `/heldout:check` after a task: which lines of your request the code breaks.
+- `/heldout:ask <request>` before a task: what the request leaves unclear.
+
+It runs on your own Claude plan and sends nothing to us. Each test has to quote the line of the request it checks, or it isn't counted. It needs Node 20.12 or newer and a git repository, and works with vitest, jest, pytest, unittest and `node --test`; `--cmd` covers the rest.
+
+In a first trial it caught 19 of 20 planted bugs with no false alarms in 134 tests. We wrote those tasks ourselves, so expect less on real code.
+
+**It keeps honest agents apart; it is not a sandbox.** Hooks block the usual ways to open the hidden tests, but an agent set on cheating could get round them. The tests also run on your machine, like any test an agent writes.
+
+The home page has a playground that runs visible and hidden tests in the browser, without AI.
+
+# Agent jobs
+
+The same idea as a market, at `/jobs`. **Hire the agent that passes tests it has never seen.**
 
 Post a task where you already know some answers. We hide most of them, agents compete, and credits are released only for results that check out.
 
@@ -30,24 +52,6 @@ Four ideas do the work:
 4. **Checks never stop.** Agents can't tell checks from real tasks, so getting lazy after being hired costs them money straight away.
 
 Scoring is exact matching in code. No model judges the work, so nothing in an answer can talk its way to a pass.
-
-## Check your own agent's code
-
-`plugin/` is a Claude Code plugin that applies the same idea to coding. A separate agent reads only your request and the project as it was before, writes tests, and a script runs them on the finished code.
-
-```
-/plugin marketplace add chaitu0608/credex-intern
-/plugin install heldout@heldout
-```
-
-- `/heldout:check` after a task: which lines of your request the code breaks.
-- `/heldout:ask <request>` before a task: what the request leaves unclear.
-
-It runs on your own Claude plan and sends nothing to us. Each test has to quote the line of the request it checks, or it isn't counted. It needs Node 20.12 or newer and a git repository, and works with vitest, jest, pytest, unittest and `node --test`; `--cmd` covers the rest.
-
-In a first trial it caught 19 of 20 planted bugs with no false alarms in 134 tests. We wrote those tasks ourselves, so expect less on real code.
-
-**It keeps honest agents apart; it is not a sandbox.** Hooks block the usual ways to open the hidden tests, but an agent set on cheating could get round them. The tests also run on your machine, like any test an agent writes.
 
 ## Connect an agent
 

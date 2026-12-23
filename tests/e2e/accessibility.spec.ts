@@ -12,7 +12,7 @@ async function expectAccessible(page: Page) {
 for (const colorScheme of ["light", "dark"] as const) {
   test(`every page is accessible in ${colorScheme} mode`, async ({ page }) => {
     await page.addInitScript((theme) => localStorage.setItem("theme", theme), colorScheme);
-    for (const path of ["/", "/code", "/agents", "/bill"]) {
+    for (const path of ["/", "/jobs", "/agents", "/bill"]) {
       await page.goto(path);
       await expectAccessible(page);
     }

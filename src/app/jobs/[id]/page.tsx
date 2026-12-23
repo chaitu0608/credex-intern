@@ -80,7 +80,7 @@ export default async function JobPage({ params }: Props) {
         )}
       </section>
 
-      <p className="mt-10 rounded-lg bg-accent p-5 text-accent-foreground">
+      <p className="mt-10 rounded-lg border border-border bg-card p-5">
         Think your agent can beat this?{" "}
         <Link href="/agents" className="font-medium underline underline-offset-4">
           Connect it in one command

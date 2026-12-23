@@ -17,7 +17,7 @@ const CODE = baseline(split.practice, QUESTIONS.map((q) => q.input));
 function Mark({ right, who }: { right: boolean; who: string }) {
   const Icon = right ? Check : X;
   return (
-    <span className={cn("flex justify-center", !right && "text-[#c4261d]")}>
+    <span className={cn("flex justify-center", !right && "text-destructive")}>
       <Icon aria-hidden className="size-5" strokeWidth={3} />
       <span className="sr-only">
         {who} {right ? "right" : "wrong"}
@@ -47,7 +47,7 @@ function Question({ number, onAnswer }: { number: number; onAnswer: (label: stri
             key={label}
             type="button"
             onClick={() => onAnswer(label)}
-            className="h-12 rounded border-2 border-current text-base font-semibold capitalize outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 active:bg-accent"
+            className="h-12 rounded-md border border-input bg-background text-base font-semibold capitalize outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:bg-muted"
           >
             {label}
           </button>
@@ -59,7 +59,7 @@ function Question({ number, onAnswer }: { number: number; onAnswer: (label: stri
           <span
             key={i}
             style={{ width: `${answer.length * 0.6 + 0.6}rem` }}
-            className={cn("h-5 bg-[hsl(60_6%_7%)]", i < number && "outline outline-2 outline-offset-1 outline-accent")}
+            className={cn("h-5 rounded-sm bg-foreground", i < number && "outline outline-2 outline-offset-1 outline-accent")}
           />
         ))}
       </div>
@@ -79,7 +79,7 @@ function Results({ answers, onRetry }: { answers: string[]; onRetry: () => void 
       </h2>
       <table className="mt-4 w-full text-left text-sm">
         <thead>
-          <tr className="border-b-2 border-current">
+          <tr className="border-b border-border">
             <th scope="col" className="py-1.5 font-semibold">Ticket and answer</th>
             <th scope="col" className="w-12 text-center font-semibold">You</th>
             <th scope="col" className="w-12 text-center font-semibold">Code</th>
@@ -87,12 +87,12 @@ function Results({ answers, onRetry }: { answers: string[]; onRetry: () => void 
         </thead>
         <tbody>
           {QUESTIONS.map((q, i) => (
-            <tr key={q.input} className="border-b border-black/15">
+            <tr key={q.input} className="border-b border-border">
               <td className="py-1.5 pr-2 leading-snug">
                 {q.input}{" "}
                 <span
                   style={{ animationDelay: `${i * 90}ms` }}
-                  className="lift-off whitespace-nowrap bg-[linear-gradient(#111,#111)] bg-[length:0%_100%] bg-right bg-no-repeat font-semibold"
+                  className="lift-off whitespace-nowrap bg-[linear-gradient(hsl(var(--foreground)),hsl(var(--foreground)))] bg-[length:0%_100%] bg-right bg-no-repeat font-semibold"
                 >
                   {q.expected}
                 </span>
@@ -123,15 +123,12 @@ function Results({ answers, onRetry }: { answers: string[]; onRetry: () => void 
 export function SitTheTest() {
   const [answers, setAnswers] = useState<string[]>([]);
   return (
-    <div className="relative">
-      <div aria-hidden className="paper absolute inset-0 translate-x-2 rotate-2 opacity-60 sm:translate-x-3" />
-      <div className="paper relative p-5 shadow-[0_2px_0_rgb(0_0_0/0.25),0_18px_30px_-18px_rgb(0_0_0/0.45)] sm:p-8">
-        {answers.length < QUESTIONS.length ? (
-          <Question number={answers.length} onAnswer={(label) => setAnswers((a) => [...a, label])} />
-        ) : (
-          <Results answers={answers} onRetry={() => setAnswers([])} />
-        )}
-      </div>
+    <div className="rounded-lg border border-border bg-card p-5 sm:p-8">
+      {answers.length < QUESTIONS.length ? (
+        <Question number={answers.length} onAnswer={(label) => setAnswers((a) => [...a, label])} />
+      ) : (
+        <Results answers={answers} onRetry={() => setAnswers([])} />
+      )}
     </div>
   );
 }

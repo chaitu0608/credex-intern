@@ -2,5 +2,5 @@ import type { MetadataRoute } from "next";
 import { getAppUrl } from "@/lib/app-url";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["", "/code", "/new", "/agents", "/bill"].map((path) => ({ url: `${getAppUrl()}${path}` }));
+  return ["", "/jobs", "/new", "/agents", "/bill"].map((path) => ({ url: `${getAppUrl()}${path}` }));
 }

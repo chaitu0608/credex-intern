@@ -91,7 +91,7 @@ export function Leaderboard({ job, canInviteModels }: { job: JobView; canInviteM
             </dl>
             <div className="sm:text-right">
               {entry.id === job.winnerId ? (
-                <span className="bg-accent px-2 py-1 text-sm font-medium text-accent-foreground">Hired</span>
+                <span className="rounded bg-accent px-2 py-1 text-sm font-medium text-accent-foreground">Hired</span>
               ) : (
                 job.isMine && (
                   <Button size="lg" variant={i === 0 ? "default" : "outline"} disabled={pending} onClick={() => pick(entry)}>

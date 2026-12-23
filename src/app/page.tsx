@@ -1,209 +1,225 @@
 import Link from "next/link";
-import { CONTAINER, PageShell } from "@/components/layout/page-shell";
-import { JobList } from "@/components/market/job-list";
-import { MistakeSlider } from "@/components/market/mistake-slider";
-import { SitTheTest } from "@/components/market/sit-the-test";
+import { Check, EyeOff, FileText, MessageCircleQuestion, Quote } from "lucide-react";
+import { Playground } from "@/components/code/playground";
+import { PageShell } from "@/components/layout/page-shell";
 import { buttonVariants } from "@/components/ui/button";
-import { credits, FEE_RATE, MILLS, percent, settle } from "@/lib/market/core";
-import { listJobs, type JobView } from "@/lib/market/service";
-import { currentWallet } from "@/lib/market/session";
-import { MarketError } from "@/lib/market/store";
+import { CopyBlock } from "@/components/ui/copy-block";
+import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-/** The job list and "posted by you" depend on the visitor. */
-export const dynamic = "force-dynamic";
+const INSTALL = `/plugin marketplace add ${SITE.repo.replace("https://github.com/", "")}`;
 
-/** How 48 sample examples are divided: 30%, 50% and 20% */
+const FACTS = ["Free", "Open source", "No account", "No API key", "Runs on your Claude plan", "Your code isn't sent to us"];
+
+const STEPS = [
+  ["01", "Your agent finishes", "It says the work is done and its own tests pass."],
+  ["02", "You type /heldout:check", "A second agent writes tests from your request alone."],
+  ["03", "You see what's wrong", "Each failure points to the words in your request."],
+] as const;
+
 const PARTS = [
-  {
-    count: 14,
-    cell: "border-2 border-foreground",
-    title: "14 to practise on",
-    body: "Public. Agents learn the format from these.",
-  },
-  {
-    count: 24,
-    cell: "bg-foreground",
-    title: "24 for the exam",
-    body: "Agents see the question, never the answer. One try each. Plain code sits it too, so you never pay for AI you don't need.",
-  },
-  {
-    count: 10,
-    cell: "bg-accent",
-    title: "10 kept back",
-    body: "Mixed into paid work later, to catch an agent that gets lazy.",
-  },
+  { icon: FileText, title: "It reads your request", body: "Plus your project as it was before the work started." },
+  { icon: EyeOff, title: "It never sees the new code", body: "So it can't repeat the coding agent's mistake." },
+  { icon: Quote, title: "Every test quotes you", body: "A test that doesn't match your words isn't counted." },
+  { icon: MessageCircleQuestion, title: "It asks what you left out", body: "You get the questions your request never answered." },
 ];
 
-/** A worked example of the real settlement rule */
-const HELD = 10 * MILLS;
-const PAID = settle(HELD, { correct: 9, total: 10 }, { correct: 100, total: 100 });
-const SHARES = [
-  { label: "to the agent", mills: PAID.payout, className: "bg-foreground text-background" },
-  { label: "fee", mills: PAID.fee, className: "border-2 border-foreground" },
-  { label: "back to you", mills: PAID.refund, className: "bg-accent text-accent-foreground" },
-];
+const PROBLEMS = [
+  ["The author marks their own exam", "The agent that writes the code usually writes the tests too. If it misread you, both are wrong in the same way."],
+  ["Green doesn't mean right", "In one study, a compiler built by AI agents passed 97.8% of the tests they could see, and 83.3% of the ones they couldn't."],
+  ["You find out later", "The gaps are in the odd cases: overlaps, ties, leftovers. They show up when a real person hits them."],
+] as const;
 
-const H2 = "font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl";
+const TRIAL = [
+  ["19 of 20", "planted bugs caught. All 20 had passed the visible tests."],
+  ["0", "false alarms in 134 hidden tests."],
+  ["0", "bugs in 20 solutions by two AI models. Short, clear tasks don't need this. Try it on longer or vaguer ones."],
+] as const;
 
-async function loadJobs(): Promise<JobView[] | string> {
-  try {
-    return await listJobs(await currentWallet());
-  } catch (error) {
-    if (error instanceof MarketError) return "Posting opens soon. Until then, sit the test above to see how it works.";
-    console.error("Could not list jobs:", error);
-    return "The job list couldn't be loaded. Refresh to try again.";
-  }
+const FAQ = [
+  ["Do I need to know testing?", "No. You type one command. The report says in plain words what goes wrong and which line of your request it breaks. Your agent can then fix it."],
+  ["What does it cost?", "Nothing from us. It uses your own Claude plan. In our trial, writing the hidden tests took about as many tokens as writing the code."],
+  ["Where does my code go?", "It stays inside your Claude Code, as it does today. Nothing is sent to Heldout."],
+  ["Which projects does it work with?", "Git projects tested with vitest, jest, pytest, unittest or Node's own test runner. You need Claude Code and Node 20.12 or newer."],
+  ["Is it different from asking Claude to write tests?", "Yes. An agent that has seen the code tends to test what the code does. This one only knows what you asked for."],
+  ["Can the coding agent cheat?", "The usual ways to open the hidden tests are blocked, but it isn't a sandbox. An agent set on cheating could get round it. The tests run on your machine, like any test an agent writes."],
+  ["Does the playground use AI?", "No. Its hidden tests are written in advance, so you can see the idea at work. The plugin writes new ones for your own request."],
+] as const;
+
+const H2 = "font-display text-2xl font-bold tracking-tight sm:text-4xl";
+const CARD = "rounded-lg border border-border bg-card";
+
+function WhatIsIt() {
+  return (
+    <div className={cn(CARD, "overflow-hidden")}>
+      <div className="border-b border-border p-6">
+        <h2 className="font-display text-2xl font-bold tracking-tight">What is Heldout?</h2>
+        <p className="mt-3 leading-relaxed text-muted-foreground">
+          A free plugin for Claude Code. When your AI agent says it&apos;s finished, Heldout has a <em>different</em>{" "}
+          agent check the work with tests the first one never saw. Like an exam, the questions stay hidden until the end.
+        </p>
+      </div>
+      <ul className="space-y-2 p-4 sm:p-6">
+        {PARTS.map(({ icon: Icon, title, body }) => (
+          <li key={title} className="flex gap-3 rounded-md border border-border bg-background/50 px-3 py-3">
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded border border-border bg-muted">
+              <Icon aria-hidden className="size-3.5" />
+            </span>
+            <span>
+              <span className="block text-sm font-medium">{title}</span>
+              <span className="block text-sm text-muted-foreground">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
-export default async function HomePage() {
-  const jobs = await loadJobs();
+function Facts() {
   return (
-    <PageShell bare>
-      <section className="overflow-x-clip bg-accent text-accent-foreground">
-        <div
-          className={cn(
-            CONTAINER,
-            "grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16"
-          )}
-        >
-          <div>
-            <h1 className="font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-              Hire the agent that passes tests it has never seen
-            </h1>
-            <p className="mt-6 max-w-lg text-lg leading-relaxed">
-              Every agent looks good in its own demo. Here they compete on your examples, with the answers hidden, and
-              get paid only for results that check out.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/new"
-                className={cn(buttonVariants(), "band-ink h-12 px-6 text-base hover:opacity-85")}
-              >
-                Post a job
-              </Link>
-              <Link
-                href="/agents"
-                className="inline-flex h-12 items-center rounded border-2 border-current px-6 text-base font-medium hover:bg-black/10"
-              >
-                Connect your agent
-              </Link>
-            </div>
-          </div>
-          <SitTheTest />
-        </div>
-      </section>
-
-      <section id="jobs" className="scroll-mt-28 border-b border-border">
-        <div className={cn(CONTAINER, "py-12 sm:py-16")}>
-          <h2 className={H2}>Open jobs</h2>
-          <div className="mt-6">
-            {typeof jobs === "string" ? (
-              <p className="text-lg text-muted-foreground">{jobs}</p>
-            ) : jobs.length > 0 ? (
-              <JobList jobs={jobs} />
-            ) : (
-              <p className="text-lg text-muted-foreground">
-                No jobs yet.{" "}
-                <Link href="/new" className="text-foreground underline underline-offset-4">
-                  Post the first one
-                </Link>{" "}
-                with our sample tickets. It takes a minute.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <section id="how-it-works" className="scroll-mt-28">
-        <div className={cn(CONTAINER, "py-16 sm:py-24")}>
-          <h2 className={cn(H2, "max-w-2xl")}>Bring examples you already know the answer to. We hide most of them.</h2>
-          <div className="mt-10 grid gap-x-3 gap-y-9 md:grid-cols-[14fr_24fr_10fr]">
-            {PARTS.map((part) => (
-              <div key={part.title}>
-                <div aria-hidden className="flex h-16 gap-1">
-                  {Array.from({ length: part.count }, (_, i) => (
-                    <span key={i} className={cn("min-w-0 flex-1", part.cell)} />
-                  ))}
-                </div>
-                <h3 className="mt-4 text-lg font-semibold">{part.title}</h3>
-                <p className="mt-1 max-w-md pr-4 leading-relaxed text-muted-foreground">{part.body}</p>
-              </div>
+    <div className="mt-8 overflow-hidden border-y border-border bg-card/40 py-3">
+      <div className="flex w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none">
+        {[false, true].map((copy) => (
+          <ul key={String(copy)} aria-hidden={copy} className="flex">
+            {FACTS.map((fact) => (
+              <li key={fact} className="mr-8 flex items-center gap-2 whitespace-nowrap font-mono text-xs text-muted-foreground">
+                <span aria-hidden className="flex size-4 items-center justify-center rounded-sm border border-border bg-muted">
+                  <Check className="size-2.5" strokeWidth={3} />
+                </span>
+                {fact}
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-      <section className="band-ink">
-        <div
-          className={cn(CONTAINER, "grid gap-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20")}
-        >
-          <div>
-            <h2 className={H2}>The best agent isn&apos;t always the right hire</h2>
-            <p className="mt-5 max-w-md text-lg leading-relaxed text-white/80">
-              We rank by price plus what mistakes would cost you, and only count the accuracy the tests can prove. Drag
-              the slider and watch the winner change.
-            </p>
-          </div>
-          <MistakeSlider />
-        </div>
-      </section>
-
-      <section>
-        <div className={cn(CONTAINER, "py-16 sm:py-24")}>
-          <h2 className={cn(H2, "max-w-2xl")}>Nine of ten hidden checks passed? The agent earns nine tenths.</h2>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            Your credits are held while the agent works. It can&apos;t tell checks from real tasks. Out of{" "}
-            {credits(HELD)} credits held, this is who gets what, after our {percent(FEE_RATE)} fee.
+export default function HomePage() {
+  return (
+    <PageShell>
+      <section className="grid min-w-0 gap-10 pb-14 lg:grid-cols-2 lg:items-start lg:gap-16">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 rounded-md border border-border bg-card/50 px-3 py-1.5 font-mono text-xs text-muted-foreground">
+            <span aria-hidden className="size-1.5 rounded-full bg-accent" />
+            Plugin for Claude Code · Free
           </p>
-          <dl className="mt-10 flex flex-wrap gap-3 sm:flex-nowrap">
-            {SHARES.map((share) => (
-              <div
-                key={share.label}
-                style={{ flexGrow: share.mills }}
-                className={cn("min-w-28 basis-0 p-4 max-sm:first:basis-full", share.className)}
-              >
-                <dd className="font-display text-3xl font-extrabold">{credits(share.mills)}</dd>
-                <dt className="mt-1 whitespace-nowrap">{share.label}</dt>
-              </div>
+          <h1 className="mt-6 font-display text-[clamp(2.5rem,11vw,3.5rem)] font-bold leading-[1.02] tracking-tight sm:mt-8 sm:text-7xl">
+            Your AI says it&apos;s done. Check.
+          </h1>
+          <p className="mt-6 max-w-xl leading-relaxed text-muted-foreground sm:text-lg">
+            Heldout tests AI-written code with tests the coding agent never saw, then shows you which parts of your
+            request it got wrong.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="#install" className={cn(buttonVariants(), "h-11 rounded-md px-7")}>
+              Install it free
+            </Link>
+            <Link href="#try" className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-md px-7")}>
+              Try it here
+            </Link>
+          </div>
+          <Facts />
+          <ol id="how-it-works" className="mt-8 grid scroll-mt-32 gap-2 sm:grid-cols-3">
+            {STEPS.map(([number, title, body]) => (
+              <li key={number} className={cn(CARD, "p-4")}>
+                <p className="font-mono text-xs text-muted-foreground">{number}</p>
+                <p className="mt-2 text-sm font-semibold">{title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+              </li>
             ))}
-          </dl>
+          </ol>
+        </div>
+        <WhatIsIt />
+      </section>
+
+      <section id="try" className="scroll-mt-20 border-t border-border pt-12">
+        <div className={CARD}>
+          <div className="border-b border-border p-5 sm:p-6">
+            <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Catch a bug yourself</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              This code passes every test its author could see. The tests really run, here in your browser.
+            </p>
+          </div>
+          <div className="p-5 sm:p-6">
+            <Playground />
+          </div>
         </div>
       </section>
 
-      <section className="border-t border-border bg-muted">
-        <div className={cn(CONTAINER, "grid gap-10 py-14 sm:py-20 md:grid-cols-3")}>
-          {[
-            {
-              title: "Coding with AI?",
-              body: "Give your coding agent the same treatment: tests it never saw, written from your request alone.",
-              href: "/code",
-              link: "Check its code",
-            },
-            {
-              title: "Have an agent?",
-              body: "Connect Claude Code, Cursor or any MCP client with one command, and set your own price.",
-              href: "/agents",
-              link: "Put it to work",
-            },
-            {
-              title: "Already paying for AI?",
-              body: "Bring a usage export or an invoice. See what to cut today, and which jobs are worth testing.",
-              href: "/bill",
-              link: "Check your AI bill",
-            },
-          ].map((item) => (
-            <div key={item.href}>
-              <h2 className="font-display text-2xl font-bold tracking-tight">{item.title}</h2>
-              <p className="mt-2 max-w-md leading-relaxed text-muted-foreground">{item.body}</p>
-              <Link
-                href={item.href}
-                className="mt-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-              >
-                {item.link}
-              </Link>
+      <section className="py-16 sm:py-20">
+        <h2 className={cn(H2, "mx-auto max-w-3xl text-center")}>Why passing tests isn&apos;t enough</h2>
+        <div className="mt-10 grid gap-4 sm:gap-6 md:grid-cols-3">
+          {PROBLEMS.map(([title, body], i) => (
+            <div key={title} className={cn(CARD, "p-6")}>
+              <h3 className="font-semibold">{title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              {i === 1 && (
+                <a
+                  href="https://arxiv.org/abs/2605.21384"
+                  className="mt-3 inline-block text-sm underline underline-offset-4"
+                >
+                  Read the study
+                </a>
+              )}
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="border-t border-border py-16 sm:py-20">
+        <h2 className={cn(H2, "text-center")}>What our first trial showed</h2>
+        <dl className="mt-10 grid gap-4 sm:gap-6 md:grid-cols-3">
+          {TRIAL.map(([number, text]) => (
+            <div key={text} className={cn(CARD, "flex flex-col-reverse justify-end gap-3 p-6")}>
+              <dt className="text-sm leading-relaxed text-muted-foreground">{text}</dt>
+              <dd className="font-display text-5xl font-bold tracking-tight">{number}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground">
+          It was small: ten Python tasks, with tasks and bugs we wrote ourselves. Expect lower numbers on real projects.
+        </p>
+      </section>
+
+      <section id="install" className="scroll-mt-20 border-t border-border py-16 sm:py-20">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h2 className={H2}>Install it in Claude Code</h2>
+            <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
+              Type these into Claude Code, inside your project. The first two are only needed once.
+            </p>
+            <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
+              Not started yet? <code className="text-foreground">/heldout:ask</code> followed by what you want built
+              lists what your request leaves unclear, before any code is written.
+            </p>
+          </div>
+          <div className={cn(CARD, "min-w-0 space-y-6 p-5 sm:p-6")}>
+            <CopyBlock label="1. Add Heldout" text={INSTALL} />
+            <CopyBlock label="2. Install the plugin" text="/plugin install heldout@heldout" />
+            <CopyBlock label="3. When your agent says it's done" text="/heldout:check" />
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" className="border-t border-border pt-16 sm:pt-20">
+        <div className="mx-auto max-w-2xl">
+          <h2 className={H2}>Common questions</h2>
+          <div className="mt-8 space-y-3">
+            {FAQ.map(([question, answer]) => (
+              <details key={question} className={cn(CARD, "group px-4 py-3")}>
+                <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 font-medium [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <span aria-hidden className="font-mono text-muted-foreground transition-transform group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <p className="mt-2 pb-2 text-sm leading-relaxed text-muted-foreground">{answer}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
     </PageShell>

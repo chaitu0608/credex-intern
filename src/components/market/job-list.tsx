@@ -4,14 +4,14 @@ import type { JobView } from "@/lib/market/service";
 
 export function JobList({ jobs }: { jobs: JobView[] }) {
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
       {jobs.map((job) => {
         const [leader] = job.entries;
         return (
           <li key={job.id}>
             <Link
               href={`/jobs/${job.id}`}
-              className="grid gap-3 py-5 hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] sm:items-center sm:gap-8 sm:px-3"
+              className="grid gap-3 px-4 py-5 hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] sm:items-center sm:gap-8 sm:px-6"
             >
               <span className="min-w-0">
                 <span className="block font-medium">{job.title}</span>

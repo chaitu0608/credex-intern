@@ -1,7 +1,28 @@
 import { expect, test } from "@playwright/test";
 
-test("post a job, hire the baseline, send work and see it settled", async ({ page }) => {
+test("hidden tests catch the bug, and the fix clears it", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "What is Heldout?" })).toBeVisible();
+  for (const task of ["Find free time", "Split a refund", "Hide card numbers"]) {
+    await page.getByRole("button", { name: task }).click();
+    await page.getByRole("button", { name: "Run visible tests" }).click();
+    await expect(page.getByText(/^Visible tests: (\d) of \1 passed$/)).toBeVisible();
+    await page.getByRole("button", { name: "Run hidden tests" }).click();
+    await expect(page.getByText(/Your request says/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Fix the line and run again" }).click();
+    await expect(page.getByText(/^Hidden tests: (\d) of \1 passed$/)).toBeVisible();
+  }
+});
+
+test("an endless loop in the playground is stopped", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel(/What the agent wrote/).fill("function freeSlots() { while (true) {} }");
+  await page.getByRole("button", { name: "Run visible tests" }).click();
+  await expect(page.getByText(/Stopped after 2 seconds/)).toBeVisible();
+});
+
+test("post a job, hire the baseline, send work and see it settled", async ({ page }) => {
+  await page.goto("/jobs");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("never seen");
   await page.getByRole("main").getByRole("link", { name: "Post a job" }).first().click();
 
@@ -17,12 +38,12 @@ test("post a job, hire the baseline, send work and see it settled", async ({ pag
   await page.getByRole("button", { name: "Send work" }).click();
   await expect(page.getByText(/of 5 hidden checks passed/)).toBeVisible();
 
-  await page.goto("/");
+  await page.goto("/jobs");
   await expect(page.getByText(/posted by you/).first()).toBeVisible();
 });
 
 test("the cheapest hire changes with the cost of a mistake", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/jobs");
   const slider = page.getByLabel(/one wrong answer costs you/);
   await slider.fill("0");
   await expect(page.getByText("Hire: Plain code, no AI")).toBeVisible();
@@ -74,7 +95,7 @@ test("a pasted list fills in the subscriptions", async ({ page }) => {
 });
 
 test("a visitor can sit the test, and answers stay hidden until the end", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/jobs");
   await expect(page.getByText("1 of 8")).toBeVisible();
   for (let i = 0; i < 8; i++) {
     await expect(page.getByRole("heading", { name: /^You got/ })).toHaveCount(0);
