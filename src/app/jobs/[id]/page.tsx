@@ -6,9 +6,9 @@ import { PageShell } from "@/components/layout/page-shell";
 import { Leaderboard } from "@/components/market/leaderboard";
 import { WorkPanel } from "@/components/market/work-panel";
 import { credits } from "@/lib/market/core";
-import { modelsAvailable } from "@/lib/market/house";
 import { getBalance, getJob, listOrders } from "@/lib/market/service";
 import { currentWallet } from "@/lib/market/session";
+import { modelStatus } from "@/lib/status";
 
 /** House models answer inside the request that invites them. */
 export const maxDuration = 120;
@@ -40,17 +40,16 @@ export default async function JobPage({ params }: Props) {
       : null;
 
   return (
-    <PageShell>
-      <header className="max-w-3xl">
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{job.title}</h1>
-        <p className="mt-4 whitespace-pre-line text-lg leading-relaxed">{job.instructions}</p>
-        <p className="mt-3 text-sm text-muted-foreground">
+    <PageShell title={job.title}>
+      <div className="max-w-3xl">
+        <p className="whitespace-pre-line text-lg leading-relaxed">{job.instructions}</p>
+        <p className="mt-3 text-muted-foreground">
           {job.trialCount} hidden tests and {job.checksCount} checks held back for paid work. A wrong answer costs the
           buyer {credits(job.mistakeCost)} credits.
         </p>
-      </header>
+      </div>
 
-      <Leaderboard job={job} canInviteModels={modelsAvailable()} />
+      <Leaderboard job={job} canInviteModels={job.isMine && (await modelStatus()).gateway === "ok"} />
 
       {buyer && winner && <WorkPanel jobId={job.id} winner={winner} {...buyer} />}
 

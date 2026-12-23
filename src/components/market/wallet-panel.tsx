@@ -57,7 +57,7 @@ export function WalletPanel({ endpoint, balance }: { endpoint: string; balance: 
   };
 
   return (
-    <div className="mt-10 grid gap-10 lg:grid-cols-2">
+    <div className="grid gap-10 lg:grid-cols-2">
       <section className="space-y-5">
         <h2 className="font-display text-xl font-bold tracking-tight">1. Get a wallet key</h2>
         {balance !== null && (

@@ -4,48 +4,48 @@
 
 @layer base {
   :root {
-    --background: 220 20% 98%;
-    --foreground: 225 25% 10%;
+    --background: 0 0% 100%;
+    --foreground: 60 6% 7%;
     --card: 0 0% 100%;
-    --card-foreground: 225 25% 10%;
+    --card-foreground: 60 6% 7%;
     --popover: 0 0% 100%;
-    --popover-foreground: 225 25% 10%;
-    --primary: 225 25% 10%;
+    --popover-foreground: 60 6% 7%;
+    --primary: 60 6% 7%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 16% 93%;
-    --secondary-foreground: 225 25% 10%;
-    --muted: 220 16% 94%;
-    --muted-foreground: 222 10% 38%;
-    --accent: 52 100% 62%;
-    --accent-foreground: 225 25% 10%;
-    --destructive: 0 84% 60%;
+    --secondary: 50 14% 93%;
+    --secondary-foreground: 60 6% 7%;
+    --muted: 50 16% 95%;
+    --muted-foreground: 50 4% 35%;
+    --accent: 50 100% 56%;
+    --accent-foreground: 60 6% 7%;
+    --destructive: 4 74% 45%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 13% 86%;
-    --input: 220 13% 78%;
-    --ring: 225 25% 10%;
+    --border: 50 8% 85%;
+    --input: 50 6% 62%;
+    --ring: 60 6% 7%;
     --radius: 0.25rem;
   }
 
   .dark {
-    --background: 225 22% 8%;
-    --foreground: 220 20% 96%;
-    --card: 225 20% 11%;
-    --card-foreground: 220 20% 96%;
-    --popover: 225 20% 11%;
-    --popover-foreground: 220 20% 96%;
-    --primary: 220 20% 96%;
-    --primary-foreground: 225 22% 8%;
-    --secondary: 225 16% 17%;
-    --secondary-foreground: 220 20% 96%;
-    --muted: 225 16% 16%;
-    --muted-foreground: 220 10% 66%;
-    --accent: 52 100% 62%;
-    --accent-foreground: 225 25% 10%;
+    --background: 60 6% 8%;
+    --foreground: 50 20% 95%;
+    --card: 60 5% 12%;
+    --card-foreground: 50 20% 95%;
+    --popover: 60 5% 12%;
+    --popover-foreground: 50 20% 95%;
+    --primary: 50 20% 95%;
+    --primary-foreground: 60 6% 8%;
+    --secondary: 60 4% 18%;
+    --secondary-foreground: 50 20% 95%;
+    --muted: 60 4% 16%;
+    --muted-foreground: 50 6% 68%;
+    --accent: 50 100% 56%;
+    --accent-foreground: 60 6% 7%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 225 14% 22%;
-    --input: 225 14% 32%;
-    --ring: 220 20% 96%;
+    --border: 60 4% 24%;
+    --input: 60 4% 38%;
+    --ring: 50 20% 95%;
   }
 
   * {
@@ -76,6 +76,34 @@
 }
 
 @layer utilities {
+  /* Bands and paper keep their colours in both themes */
+  .band-ink {
+    background: hsl(60 6% 7%);
+    color: hsl(50 20% 95%);
+  }
+
+  .paper {
+    background: #fff;
+    color: hsl(60 6% 7%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lift-off {
+      animation: lift-off 0.45s ease-out both;
+    }
+  }
+
+  /* The black bar slides off the answer underneath it */
+  @keyframes lift-off {
+    from {
+      background-size: 100% 100%;
+      color: transparent;
+    }
+    to {
+      background-size: 0% 100%;
+    }
+  }
+
   .font-display {
     font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   }

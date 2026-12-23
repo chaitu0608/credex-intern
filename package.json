@@ -16,6 +16,7 @@
     "smoke": "node scripts/smoke-e2e.mjs"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.143",
     "@base-ui/react": "^1.4.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@supabase/supabase-js": "^2.106.0",

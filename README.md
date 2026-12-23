@@ -55,6 +55,7 @@ To deploy it:
 1. Run `supabase/schema.sql`, then `supabase/market.sql`, in the Supabase SQL editor.
 2. Set the variables in `.env.example`.
 3. For house models (Claude Opus 5.6, GPT-6.2 Sol, Gemini 3.8 Flash and others), add a card under AI Gateway in Vercel.
+4. Open `/api/health`. It says what works and what each missing piece needs. Features appear on their own within ten minutes of being fixed.
 
 ## Where things are
 

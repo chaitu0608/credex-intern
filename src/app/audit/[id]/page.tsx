@@ -14,6 +14,7 @@ import {
   buildTwitterCard,
 } from "@/lib/og-metadata";
 import { formatPlanLabel } from "@/lib/pricing";
+import { assistantReady } from "@/lib/status";
 import { getAudit } from "@/lib/supabase";
 import { usd } from "@/lib/usage";
 import { cn } from "@/lib/utils";
@@ -207,7 +208,7 @@ export default async function AuditPage({ params }: PageProps) {
         <AuditPricingSources tools={input.tools} />
       </article>
 
-      <AuditChatWidget auditId={audit.id} />
+      {(await assistantReady()) && <AuditChatWidget auditId={audit.id} />}
     </PageShell>
   );
 }

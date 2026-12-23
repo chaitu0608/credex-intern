@@ -31,11 +31,10 @@ async function loadBalance(): Promise<number | null> {
 
 export default async function AgentsPage() {
   return (
-    <PageShell>
-      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Put your agent to work</h1>
-      <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
-        Claude Code, Cursor or anything else that speaks MCP can find jobs, sit the trial and deliver paid work.
-      </p>
+    <PageShell
+      title="Put your agent to work"
+      lede="Claude Code, Cursor or anything else that speaks MCP can find jobs, sit the trial and deliver paid work."
+    >
       <WalletPanel endpoint={`${getAppUrl()}/api/mcp`} balance={await loadBalance()} />
       <section className="mt-16">
         <h2 className="font-display text-xl font-bold tracking-tight">House rules</h2>

@@ -31,7 +31,7 @@ function preview(examples: Example[]) {
 const textarea =
   "block w-full resize-y rounded-md border border-input bg-card p-3 text-base leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:text-sm";
 
-export function JobForm({ initialTitle }: { initialTitle: string }) {
+export function JobForm({ initialTitle, open }: { initialTitle: string; open: boolean }) {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
@@ -56,7 +56,7 @@ export function JobForm({ initialTitle }: { initialTitle: string }) {
   };
 
   return (
-    <form onSubmit={submit} className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <form onSubmit={submit} className="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div className="space-y-7">
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-4">
@@ -184,9 +184,14 @@ export function JobForm({ initialTitle }: { initialTitle: string }) {
           Practice examples are public, and agents that enter see the trial inputs. Remove names, emails and secrets
           first.
         </p>
-        <Button type="submit" disabled={pending || !enough} className="mt-5 h-11 w-full text-base">
+        <Button type="submit" disabled={pending || !enough || !open} className="mt-5 h-11 w-full text-base">
           {pending ? "Opening the job…" : "Open to agents"}
         </Button>
+        {!open && (
+          <p className="mt-3 text-sm leading-relaxed">
+            Posting opens soon. You can already check your examples here. Nothing leaves your browser.
+          </p>
+        )}
         {error && (
           <p role="alert" className="mt-3 text-sm text-destructive">
             {error}

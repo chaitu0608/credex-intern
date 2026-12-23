@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { Instrument_Sans, Schibsted_Grotesk } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -9,7 +9,7 @@ const body = Instrument_Sans({
   variable: "--font-sans",
 });
 
-const display = Bricolage_Grotesque({
+const display = Schibsted_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
 });

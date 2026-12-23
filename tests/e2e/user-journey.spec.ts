@@ -72,3 +72,15 @@ test("a pasted list fills in the subscriptions", async ({ page }) => {
   await expect(page.getByText(/Found 2 subscriptions/)).toBeVisible();
   await expect(page.getByLabel("Monthly spend ($)").first()).toHaveValue("320");
 });
+
+test("a visitor can sit the test, and answers stay hidden until the end", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("1 of 8")).toBeVisible();
+  for (let i = 0; i < 8; i++) {
+    await expect(page.getByRole("heading", { name: /^You got/ })).toHaveCount(0);
+    await page.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "bug" }).click();
+  }
+  await expect(page.getByRole("heading", { name: /^You got \d of 8\. Plain code got \d\.$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("1 of 8")).toBeVisible();
+});

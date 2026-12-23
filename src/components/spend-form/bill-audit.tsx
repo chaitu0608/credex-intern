@@ -38,7 +38,7 @@ export function BillAudit() {
     <section
       id="audit-form"
       aria-label="Your AI bill"
-      className="mt-10 rounded-lg border border-border bg-card p-4 sm:p-6"
+      className="rounded-lg border border-border bg-card p-4 sm:p-6"
     >
       {hydrated ? <SpendForm onSubmit={handleSubmit} isLoading={isLoading} /> : <div className="h-96" />}
     </section>

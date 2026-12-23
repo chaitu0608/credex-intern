@@ -205,6 +205,17 @@ const view = (job: Job, attempts: Attempt[], viewer: string | null): JobView => 
   entries: rank(job, attempts, viewer),
 });
 
+/** False until supabase/market.sql has been run. */
+export async function isMarketOpen(): Promise<boolean> {
+  try {
+    await getStore().jobs(1);
+    return true;
+  } catch (error) {
+    if (!(error instanceof MarketError)) console.error("Market check failed:", error);
+    return false;
+  }
+}
+
 export async function listJobs(viewer: string | null, limit = 20): Promise<JobView[]> {
   const store = getStore();
   const jobs = await store.jobs(limit);

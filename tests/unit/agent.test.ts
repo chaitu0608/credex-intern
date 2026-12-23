@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { auditUsage, onlyKnownDollars, readBill, summarize } from "@/lib/agent";
+import { auditUsage, onlyKnownDollars, probeModels, readBill, summarize } from "@/lib/agent";
 import { runAudit } from "@/lib/auditEngine";
 import type { Usage } from "@/lib/usage";
 import type { AuditInput } from "@/types";
@@ -139,5 +139,29 @@ describe("reading a bill", () => {
     await readBill("Cursor $20 for jo@acme.com, card 4242 4242 4242 4242, sk-abcdefghijklmnop");
     const { prompt } = generateText.mock.calls[0][0];
     expect(prompt).not.toMatch(/acme|4242|abcdefgh/);
+  });
+});
+
+describe("when the gateway refuses", () => {
+  const refusal = new Error("To use free AI Gateway credit, add a credit card in the Vercel dashboard");
+  const bill = {
+    output: { tools: [{ tool: "cursor", plan: "business", seats: 8, monthlySpend: 320 }], teamSize: 8 },
+  };
+
+  it("reads the bill through the OpenAI key instead", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "test");
+    generateText.mockRejectedValueOnce(refusal).mockResolvedValueOnce(bill);
+    const result = await readBill("Eight engineers on Cursor business, $320 last month");
+    expect(result).toMatchObject({ readBy: "ai", teamSize: 8, tools: [{ seats: 8, monthlySpend: 320 }] });
+    expect(generateText).toHaveBeenCalledTimes(2);
+  });
+
+  it("names what each service needs", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "test");
+    decide.mockRejectedValue(refusal);
+    generateText.mockImplementation(async ({ model }: { model: unknown }) => {
+      throw typeof model === "string" ? refusal : new Error("Incorrect API key provided");
+    });
+    expect(await probeModels()).toEqual({ jev: "needs a card", gateway: "needs a card", openai: "key rejected" });
   });
 });
