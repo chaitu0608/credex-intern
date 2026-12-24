@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ROUNDS } from "../../src/lib/rounds";
 
 test("hidden tests catch the bug, and the fix clears it", async ({ page }) => {
   await page.goto("/");
@@ -104,4 +105,24 @@ test("a visitor can sit the test, and answers stay hidden until the end", async 
   await expect(page.getByRole("heading", { name: /^You got \d of 8\. Plain code got \d\.$/ })).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("1 of 8")).toBeVisible();
+});
+
+test("play Merge or not to a score that can be shared", async ({ page }) => {
+  await page.goto("/play");
+  for (const round of ROUNDS) {
+    await expect(page.getByRole("heading", { name: round.title })).toBeVisible();
+    await page.getByRole("button", { name: round.correct ? "Merge it" : "Don’t merge" }).click();
+    await expect(page.getByText(round.why)).toBeVisible();
+    await page.getByRole("button", { name: /Next patch|See my score/ }).click();
+  }
+  await expect(page.getByRole("heading", { name: "10 of 10" })).toBeVisible();
+  await expect(page.getByText("You didn’t ship a single bug.")).toBeVisible();
+  await page.getByRole("button", { name: "Play again" }).click();
+  await expect(page.getByText("Patch 1 of 10")).toBeVisible();
+
+  await page.goto("/play/7");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("They got 7 of 10");
+  const image = await page.request.get("/play/7/opengraph-image");
+  expect(image.headers()["content-type"]).toBe("image/png");
+  expect((await page.goto("/play/11"))?.status()).toBe(404);
 });

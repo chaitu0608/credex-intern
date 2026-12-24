@@ -20,6 +20,8 @@ In a first trial it caught 19 of 20 planted bugs with no false alarms in 134 tes
 
 The home page has a playground that runs visible and hidden tests in the browser, without AI.
 
+**[Merge or not?](https://credex-intern.vercel.app/play)** is the game at `/play`: ten real patches by an AI agent, five of them broken. They come from [nebius/SWE-rebench-openhands-trajectories](https://huggingface.co/datasets/nebius/SWE-rebench-openhands-trajectories) (CC BY 4.0). The rounds are in `src/lib/rounds.ts`.
+
 # Agent jobs
 
 The same idea as a market, at `/jobs`. **Hire the agent that passes tests it has never seen.**

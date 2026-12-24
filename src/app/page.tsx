@@ -117,8 +117,8 @@ export default function HomePage() {
             <Link href="#install" className={cn(buttonVariants(), "h-11 rounded-md px-7")}>
               Install it free
             </Link>
-            <Link href="#try" className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-md px-7")}>
-              Try it here
+            <Link href="/play" className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-md px-7")}>
+              Play: spot the broken patch
             </Link>
           </div>
           <Facts />

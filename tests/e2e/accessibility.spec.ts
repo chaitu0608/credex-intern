@@ -16,6 +16,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto(path);
       await expectAccessible(page);
     }
+    await page.goto("/play");
+    await expectAccessible(page);
+    for (let i = 0; i < 10; i++) {
+      await page.getByRole("button", { name: "Merge it" }).click();
+      if (i < 2) await expectAccessible(page);
+      await page.getByRole("button", { name: /Next patch|See my score/ }).click();
+    }
+    await expect(page.getByRole("heading", { name: "5 of 10" })).toBeVisible();
+    await expectAccessible(page);
     await page.goto("/new");
     await page.getByRole("button", { name: "Try sample tickets" }).click();
     await expectAccessible(page);
